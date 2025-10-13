@@ -18,7 +18,7 @@ import signal
 from typing import Optional, List, Tuple
 from math_verify import parse
 from math_verify import verify as m_verify
-from reward_config import ScoringConfig
+from .reward_config import ScoringConfig
 scoring_config = ScoringConfig()
 
 

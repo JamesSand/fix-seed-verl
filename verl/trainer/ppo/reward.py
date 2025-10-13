@@ -142,10 +142,6 @@ def load_reward_manager(
         else:
             final_compute_score = default_compute_score
 
-    # check which finally used reward manager class
-    print(f"Using reward manager: {reward_manager_cls.__name__} from {reward_manager_cls.__module__}")
-    print(f"Reward kwargs: {reward_kwargs}")
-
     # Instantiate and return the reward manager with the specified parameters
     return reward_manager_cls(
         tokenizer=tokenizer,
