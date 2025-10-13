@@ -20,7 +20,8 @@ class RewardConfig:
     
     # General reward constants
     correct_reward: float = 1.0
-    incorrect_reward: float = -1.0
+    # NOTE(hanqing): set to 0.0 to stabilize training for qwen3-base :(
+    incorrect_reward: float = 0.0
     format_error_reward: float = -0.5
     unk_error_reward: float = -1.0
     
