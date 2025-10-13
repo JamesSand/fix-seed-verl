@@ -14,11 +14,12 @@ clip_ratio_low=0.2
 clip_ratio_high=0.28
 
 max_prompt_length=$((1024 * 2))
-max_response_length=$((1024 * 20))
+max_response_length=$((1024 * 8))
 enable_overlong_buffer=True
-overlong_buffer_len=$((1024 * 4))
+overlong_buffer_len=$((1024 * 1))
 overlong_penalty_factor=1.0
-v_max_response_length=$((1024 * 20))
+v_max_response_length=$((1024 * 8))
+overlong_policy="raw_add"
 
 loss_agg_mode="token-mean"
 
@@ -126,6 +127,7 @@ HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
     reward_model.overlong_buffer.enable=${enable_overlong_buffer} \
     reward_model.overlong_buffer.len=${overlong_buffer_len} \
     reward_model.overlong_buffer.penalty_factor=${overlong_penalty_factor} \
+    +reward_model.overlong_buffer.overlong_policy=${overlong_policy} \
     trainer.logger=['console','wandb'] \
     trainer.project_name="${project_name}" \
     trainer.experiment_name="${exp_name}" \

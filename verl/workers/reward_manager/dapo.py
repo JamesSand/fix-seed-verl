@@ -49,7 +49,8 @@ class DAPORewardManager(AbstractRewardManager):
         reward_fn_key="data_source",
         max_resp_len=None,
         overlong_buffer_cfg=None,
-        overlong_filter=False
+        overlong_filter=False,
+        # overlong_policy: str = "raw_add",  # "raw_add" | "clamp_floor" | "correct_only"
     ) -> None:
         self.tokenizer = tokenizer
         self.num_examine = num_examine
@@ -58,6 +59,9 @@ class DAPORewardManager(AbstractRewardManager):
         self.overlong_buffer_cfg = overlong_buffer_cfg
         self.max_resp_len = max_resp_len
         self.overlong_filter = overlong_filter
+        self.overlong_policy = overlong_buffer_cfg.overlong_policy if overlong_buffer_cfg is not None else None
+        assert self.overlong_policy in ["raw_add", "clamp_floor", "correct_only"], f"Unsupported overlong_policy: {self.overlong_policy}"
+        # raise NotImplementedError(f"This DAPORewardManager is under testing, do not use it now with overlong buffer arguments {overlong_buffer_cfg}")
         
         if self.overlong_buffer_cfg is not None:
             assert self.max_resp_len is not None, f"max_resp_len must be provided if {overlong_buffer_cfg=}, but got None"
@@ -121,7 +125,7 @@ class DAPORewardManager(AbstractRewardManager):
             print(f"Error processing item {item_data['index']}: {str(e)}")
             return {
                 'index': item_data['index'],
-                'result': 0.0,  # 默认值
+                'result': scoring_config.default_score,  # 默认值
                 'valid_response_length': item_data['valid_response_length'],
                 'response_str': item_data['response_str'],
                 'is_finish': item_data['is_finish']
@@ -131,11 +135,33 @@ class DAPORewardManager(AbstractRewardManager):
         """Create default results for timeouts or exceptions"""
         return {
             'index': item_data['index'],
-            'result': 0.0,  # Default score for timeout or error
+            'result': scoring_config.default_score,  # Default score for timeout or error
             'valid_response_length': item_data['valid_response_length'],
             'response_str': item_data['response_str'],
             'is_finish': item_data['is_finish']
         }
+
+    def _apply_overlong_penalty(self, base_score: float, overlong_reward: float) -> float:
+        """
+        Apply overlength penalty according to self.overlong_policy.
+        Assumes base_score in {-1, +1} (or close).
+        """
+        if self.overlong_policy == "raw_add":
+            # Add as-is, then clamp to a wide safety range (optional)
+            return base_score + overlong_reward
+
+        if self.overlong_policy == "clamp_floor":
+            # Add but never below -1
+            return max(-1.0, base_score + overlong_reward)
+
+        # default: "correct_only"
+        if base_score > 0:
+            # shave correct answers; keep at least 0
+            return max(0.0, base_score + overlong_reward)
+        else:
+            # wrong answers stay -1
+            return -1.0
+
 
     def __call__(self, data: DataProto, return_dict: bool = False):
         if 'rm_scores' in data.batch.keys():
@@ -202,19 +228,22 @@ class DAPORewardManager(AbstractRewardManager):
 
             if self.overlong_filter and is_finish is not None:
                 reward_extra_info["is_finish"].append(is_finish)
-            
+
+            base = float(score)  # from your scorer, expected in {-1, +1}
+
             if self.overlong_buffer_cfg and self.overlong_buffer_cfg.enable:
                 overlong_buffer_len = self.overlong_buffer_cfg.len
                 expected_len = self.max_resp_len - overlong_buffer_len
                 exceed_len = valid_response_length - expected_len
                 overlong_penalty_factor = self.overlong_buffer_cfg.penalty_factor
                 overlong_reward = min(-exceed_len / overlong_buffer_len * overlong_penalty_factor, 0)
-                score += overlong_reward
-                
+                # NOTE(hanqing): let's not penalize too harsh with a range [-1, 0], two version one is don't go below -1, one is don't go below 0 if was correct
+                score = self._apply_overlong_penalty(base, overlong_reward)
+
                 if self.overlong_buffer_cfg.log:
                     reward_extra_info["overlong_reward"].append(overlong_reward)
                     reward_extra_info["overlong"].append(overlong_reward < 0)
-            
+                
             reward_tensor[idx, valid_response_length - 1] = score
 
             # print for debug
