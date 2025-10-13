@@ -479,6 +479,7 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
         cpu_offload = None if role == "actor" else CPUOffload(offload_params=True)
         fsdp_strategy = self.config.actor.strategy
         if fsdp_strategy == "fsdp":
+            raise NotImplementedError("fsdp1 is not supported temporarily, please use fsdp2 instead")
             actor_module_fsdp = FSDP(
                 actor_module,
                 cpu_offload=cpu_offload,

@@ -60,6 +60,14 @@ def default_compute_score(
 
         res = math_dapo.compute_score(solution_str, ground_truth)
     elif data_source in [
+            "deepmath-103k",
+            "test-math-aime24",
+            "test-math-amc23",
+            "test-math-aime25",
+        ]:
+        from . import math_dapo
+        res = math_dapo.compute_score(solution_str, ground_truth, is_longcot=False, is_use_math_verify=True)
+    elif data_source in [
         "numina_aops_forum",
         "numina_synthetic_math",
         "numina_amc_aime",

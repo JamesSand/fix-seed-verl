@@ -14,7 +14,12 @@
 # Adapted from https://github.com/EleutherAI/lm-evaluation-harness/blob/main/lm_eval/tasks/hendrycks_math/utils.py
 
 import re
-from typing import Optional
+import signal
+from typing import Optional, List, Tuple
+from math_verify import parse
+from math_verify import verify as m_verify
+from reward_config import ScoringConfig
+scoring_config = ScoringConfig()
 
 
 def last_boxed_only_string(string: str) -> Optional[str]:
@@ -46,7 +51,6 @@ def last_boxed_only_string(string: str) -> Optional[str]:
 
     return string[idx : right_brace_idx + 1] if right_brace_idx is not None else None
 
-
 def remove_boxed(s: str) -> str:
     """Remove the LaTeX boxed command from a string.
 
@@ -60,6 +64,22 @@ def remove_boxed(s: str) -> str:
     assert s[: len(left)] == left, f"box error: {s}"
     assert s[-1] == "}", f"box error: {s}"
     return s[len(left) : -1]
+
+# NOTE(hanqing): add this for debug
+class timeout:
+    def __init__(self, seconds=1, error_message="Timeout"):
+        self.seconds = seconds
+        self.error_message = error_message
+
+    def handle_timeout(self, signum, frame):
+        raise TimeoutError(self.error_message)
+
+    def __enter__(self):
+        signal.signal(signal.SIGALRM, self.handle_timeout)
+        signal.alarm(self.seconds)
+
+    def __exit__(self, type, value, traceback):
+        signal.alarm(0)
 
 
 # Constants for normalization
@@ -162,9 +182,7 @@ def normalize_final_answer(final_answer: str) -> str:
     return final_answer.strip()
 
 
-def is_correct_minerva(
-    solution_str: str, gt: str, gt_need_extract: bool = False, answer_pattern: str = r"(?i)Answer\s*:\s*([^\n]+)"
-) -> tuple[bool, str]:
+def is_correct_minerva(solution_str: str, gt: str, gt_need_extract: bool = False, answer_pattern: str = r"(?i)Answer\s*:\s*([^\n]+)") -> tuple[bool, str]:
     """Check if the solution is correct according to Minerva criteria.
 
     Args:
@@ -190,9 +208,7 @@ def is_correct_minerva(
     return (pred == gt), pred
 
 
-def is_correct_strict_box(
-    pred: str, gt: str, pause_tokens_index: Optional[list[int]] = None
-) -> tuple[int, Optional[str]]:
+def is_correct_strict_box(pred: str, gt: str, pause_tokens_index: Optional[list[int]] = None) -> tuple[int, Optional[str]]:
     """Check if the prediction is correct using strict boxed answer criteria.
 
     Args:
@@ -212,14 +228,17 @@ def is_correct_strict_box(
 
     # Extract and check the boxed answer
     boxed_pred = last_boxed_only_string(pred)
+
+    # print(boxed_pred)
+
     extracted_pred = remove_boxed(boxed_pred) if boxed_pred is not None else None
+
+    # print(extracted_pred, gt, extracted_pred == gt)
 
     return 1 if (extracted_pred == gt) else -1, extracted_pred
 
 
-def verify(
-    solution_str: str, answer: str, strict_box_verify: bool = False, pause_tokens_index: Optional[list[int]] = None
-) -> bool:
+def verify(solution_str: str, answer: str, strict_box_verify: bool = False, pause_tokens_index: Optional[list[int]] = None) -> bool:
     """Verify if the solution is correct.
 
     Args:
@@ -238,35 +257,266 @@ def verify(
     correct, pred = is_correct_minerva(solution_str, answer)
     return correct, pred
 
+# NOTE(hanqing): add this
+def math_verify_from_sky(solution_str: str, ground_truth: str):
+    # print(ground_truth)
+    ground_truth = [ground_truth] if isinstance(ground_truth, str) else ground_truth
+    try:
+        math_verify_parsed = parse(solution_str, parsing_timeout=5)
+    except Exception:
+        return scoring_config.incorrect_score
 
+    # print(math_verify_parsed)
+
+    # print(f"pass 1: {math_verify_parsed}")
+
+    # 0 if parsing is problematic
+    if len(math_verify_parsed) < 2:
+        return scoring_config.incorrect_score
+
+    # print(f"pass 2: {math_verify_parsed}")
+
+    # We perform a quick string match first
+    if math_verify_parsed[1] in ground_truth:
+        return scoring_config.correct_score
+    
+    # print(f"pass 3: {math_verify_parsed}")
+    
+    # We now fallback to semantic verification
+    for gt in ground_truth:
+        try:
+            if m_verify(
+                parse(f"\\boxed{{{gt}}}", parsing_timeout=5),
+                math_verify_parsed,
+                timeout_seconds=5,
+            ):
+                return scoring_config.correct_score
+        except Exception:
+            continue
+    # print(f"pass 4: {math_verify_parsed}")
+    
+    # Very unlikely to be correct after the above matches
+    return scoring_config.incorrect_score
+
+# NOTE(hanqing): new compute_score
 def compute_score(
     solution_str: str,
     ground_truth: str,
     strict_box_verify: bool = False,
     pause_tokens_index: Optional[list[int]] = None,
+    is_longcot: bool = False,
+    is_use_math_verify: bool = False,
 ) -> float:
-    """Compute the reward score for a solution.
+    # LongCoT sanity checks (unchanged)
+    if is_longcot:
+        if ("</think>" not in solution_str):
+            return scoring_config.wo_eos_think
+        if ("<think>" not in solution_str):
+            return scoring_config.wo_bos_think
 
-    Args:
-        solution_str: The solution string
-        ground_truth: The ground truth answer
-        strict_box_verify: Whether to use strict box verification
-        pause_tokens_index: Indices of pause tokens
+    if not is_use_math_verify:
+        # ✅ Minerva/strict path gets the FULL string
+        correct, _pred = verify(solution_str, ground_truth,
+                                strict_box_verify, pause_tokens_index)
+        return scoring_config.correct_score if correct else scoring_config.incorrect_score
 
-    Returns:
-        Reward score (1.0 for correct, -1.0 for incorrect)
-    """
-    # Limit solution length for efficiency
-    solution_str = solution_str[-300:]  # The longest answer in MATH-500 has 159 characters
+    # ✅ math-verify path: parse only a small tail for speed
+    tail = solution_str[-500:]
+    boxed = last_boxed_only_string(tail)
+    if boxed is None:
+        # fallback: try Minerva 'Answer:' pattern from the FULL string
+        correct, _pred = is_correct_minerva(solution_str, ground_truth)
+        return scoring_config.correct_score if correct else scoring_config.incorrect_score
 
-    # Verify the solution
-    correct, pred = verify(solution_str, ground_truth, strict_box_verify, pause_tokens_index)
+    # Keep the boxed wrapper as expected by your parser
+    # (math_verify_from_sky expects a string it can parse; you already pass boxed or full string)
+    # Here we pass the boxed segment only:
+    reward = math_verify_from_sky(boxed, ground_truth)
+    return reward
 
-    reward = 1.0 if correct else -1.0
-    acc = correct
 
-    return {
-        "score": reward,
-        "acc": acc,
-        "pred": pred,
-    }
+### more test
+
+CASES: List[Tuple[str, str, bool, str]] = [
+    # --- Display wrappers: $$ ... $$ vs \[ ... \] ---
+    (
+        r"Here we go: $$ \boxed{\frac{1}{2}+32c} $$",
+        r"\frac{1}{2}+32c",
+        True,
+        "display-$$ correct",
+    ),
+    (
+        r"The answer is \[ \boxed{\frac{1}{2}+32c} \].",
+        r"\frac{1}{2}+32c",
+        True,
+        r"display-\[\] correct",
+    ),
+
+    # --- Inline math still fine (boxed lives inside) ---
+    (
+        r"The result is $\boxed{7}$ by inspection.",
+        r"7",
+        True,
+        "inline-$ correct",
+    ),
+
+    # --- Algebraic equivalence (math_verify should accept) ---
+    (
+        r"Finally: $$ \boxed{\frac{2}{4}} $$",
+        r"\frac{1}{2}",
+        True,
+        "algebraically equivalent fraction",
+    ),
+    (
+        r"Area: \[ \boxed{2x+2x} \]",
+        r"4x",
+        True,
+        "algebraic simplification",
+    ),
+    (
+        r"Expanded form: \[ \boxed{(x+1)^2} \]",
+        r"x^2+2x+1",
+        True,
+        "polynomial equivalence",
+    ),
+    (
+        r"Trig: \[ \boxed{\sin^2\theta + \cos^2\theta} \]",
+        r"1",
+        True,
+        "trig identity",
+    ),
+
+    # --- Multiple boxed: last one should be used ---
+    (
+        r"Try 1: \boxed{123}. But the final is \boxed{456}.",
+        r"456",
+        True,
+        "take-last-boxed",
+    ),
+    (
+        r"Wrong first \boxed{5} then correct \boxed{7}.",
+        r"7",
+        True,
+        "take-last-boxed-2",
+    ),
+
+    # --- Text wrappers, spaces, percent sign ---
+    (
+        r"The accuracy is \[ \boxed{\text{93\%}} \].",
+        r"93\%",
+        True,
+        r"text-wrapped percent",
+    ),
+    (
+        r"The accuracy is $$ \boxed{93\%} $$.",
+        r"93\%",
+        True,
+        "raw percent",
+    ),
+
+    # --- Form variants of the same value ---
+    (
+        r"The slope is \boxed{1/2}.",
+        r"\frac{1}{2}",
+        True,
+        "shorthand fraction",
+    ),
+    (
+        r"The slope is \boxed{\frac12}.",
+        r"\frac{1}{2}",
+        True,
+        r"\frac12 shorthand",
+    ),
+
+    # --- Negatives (should be incorrect) ---
+    (
+        r"Answer: \boxed{8}",
+        r"9",
+        False,
+        "wrong integer",
+    ),
+    (
+        r"No box here, only $$ 42 $$.",
+        r"42",
+        False,
+        "no boxed → should fail strict boxed extract",
+    ),
+    (
+        r"Malformed: \boxed{(1+2}",
+        r"3",
+        False,
+        "unbalanced boxed",
+    ),
+
+    # --- Edge: long preamble, answer at end, both wrappers present ---
+    (
+        "blah " * 200 + r" $$\frac{1}{2}+7c$$ and finally \[ \boxed{\frac{1}{2}+32c} \] ",
+        r"\frac{1}{2}+32c",
+        True,
+        "long tail truncation still finds last boxed",
+    ),
+]
+
+def run(is_use_math_verify: bool):
+    print(f"\n=== Running tests (is_use_math_verify={is_use_math_verify}) ===")
+    ok = 0
+    for sol, gt, should_pass, name in CASES:
+        try:
+            score = compute_score(sol, gt, is_use_math_verify=is_use_math_verify)
+            passed = (score > 0.5)  # assuming correct_score=1.0, incorrect<=0
+        except Exception as e:
+            passed = False
+            score = f"EXC: {e}"
+        status = "PASS" if passed == should_pass else "FAIL"
+        print(f"[{status}] {name:30s} → score={score!r}")
+        ok += (status == "PASS")
+    print(f"\n{ok}/{len(CASES)} cases passed.")
+
+
+# test the compute_score function
+if __name__ == '__main__':
+    solution_str = "Assistant: Here is the solution to the problem.\n $$\\frac{1}{2} + 7c$$\n The answer is \[ \\boxed{\\frac{1}{2} + 32c}. \]"
+    ground_truth = "\\frac{1}{2} + 32c"
+    print(compute_score(solution_str, ground_truth, is_use_math_verify=True)) #1.0
+    ground_truth = "\\frac{1}{3}"
+    print(compute_score(solution_str, ground_truth, is_use_math_verify=True)) #0.1
+
+    solution_str = "The answer is \\boxed{1/2}"
+    ground_truth = "\\frac{1}{2}"
+    print(compute_score(solution_str, ground_truth, is_use_math_verify=True)) #0
+
+    run(is_use_math_verify=False)
+    run(is_use_math_verify=True)
+
+
+# def compute_score(
+#     solution_str: str,
+#     ground_truth: str,
+#     strict_box_verify: bool = False,
+#     pause_tokens_index: Optional[list[int]] = None,
+# ) -> float:
+#     """Compute the reward score for a solution.
+
+#     Args:
+#         solution_str: The solution string
+#         ground_truth: The ground truth answer
+#         strict_box_verify: Whether to use strict box verification
+#         pause_tokens_index: Indices of pause tokens
+
+#     Returns:
+#         Reward score (1.0 for correct, -1.0 for incorrect)
+#     """
+#     # Limit solution length for efficiency
+#     solution_str = solution_str[-300:]  # The longest answer in MATH-500 has 159 characters
+
+#     # Verify the solution
+#     correct, pred = verify(solution_str, ground_truth, strict_box_verify, pause_tokens_index)
+
+#     reward = 1.0 if correct else -1.0
+#     acc = correct
+
+#     return {
+#         "score": reward,
+#         "acc": acc,
+#         "pred": pred,
+#     }
