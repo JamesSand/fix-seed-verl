@@ -1,0 +1,6 @@
+name: best168
+channels:
+  - defaults
+dependencies:
+  - python=3.10
+prefix: /home/hanqing/miniconda3/envs/best168
