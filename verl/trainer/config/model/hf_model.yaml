@@ -42,6 +42,9 @@ use_remove_padding: False
 # Set to positive value to enable LoRA (e.g., 32)
 lora_rank: 0
 
+# LoRA initialization method (e.g., pissa)
+lora_init: null
+
 # LoRA scaling factor
 lora_alpha: 16
 

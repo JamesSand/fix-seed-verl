@@ -3,7 +3,7 @@ from pathlib import Path
 from datasets import load_dataset
 
 # ====== CONFIG =====
-IN_FILE = Path("./data/benchmarks/amc23.parquet")
+IN_FILE = Path("/fsx/hanqing/lucky_rl_v2/verl/data/benchmarks/amc23_modified.parquet")
 NAME = "amc23"
 OVERWRITE_IN_PLACE = False
 SYSTEM_PROMPT = r"Please reason step by step, and put your final answer within \boxed{}."

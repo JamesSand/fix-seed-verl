@@ -76,6 +76,7 @@ class HFModelConfig(BaseConfig):
 
     # lora related. We may setup a separate config later
     lora_rank: int = 0
+    lora_init: Optional[str] = None
     lora_alpha: int = 16
     target_modules: Optional[str] = "all-linear"
 
