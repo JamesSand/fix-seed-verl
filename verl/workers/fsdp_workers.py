@@ -130,6 +130,283 @@ def get_vl_model_vision_tower(vl_model_instance):
     return None
 
 
+# TODO(hanqing): add the logic to add sparse mask for fsdp v2
+def build_mask_full_state_from_actor_shapes_bug(actor_unwrapped: nn.Module, full_masks_cpu: dict):
+    """
+    Rank0: create CPU mask state dict with dtype matched to actor params (fp32/bf16).
+    Others: return {} (will be broadcast by fsdp2_load_full_state_dict).
+    """
+    if not dist.is_initialized() or dist.get_rank() == 0:
+        out = {}
+        for name, p in actor_unwrapped.named_parameters():
+            m = full_masks_cpu.get(name)
+            if m is None:
+                m = torch.ones(tuple(p.shape), dtype=torch.float32, device="cpu")
+            if m.dtype == torch.bool:
+                m = m.to(torch.float32)
+            if tuple(m.shape) != tuple(p.shape):
+                raise RuntimeError(f"Mask shape mismatch for {name}: mask {tuple(m.shape)} vs param {tuple(p.shape)}")
+            out[name] = m.to(device="cpu", dtype=p.dtype, copy=False)
+        return out
+    else:
+        return {}
+
+def build_mask_full_state_from_actor_shapes(actor_unwrapped: nn.Module, full_masks_cpu: dict):
+    """
+    Simplified version with explicit tied embedding handling.
+    """
+    if not dist.is_initialized() or dist.get_rank() == 0:
+        out = {}
+        state_dict = actor_unwrapped.state_dict()
+        
+        for state_name, state_tensor in state_dict.items():
+            # Try direct lookup first
+            m = full_masks_cpu.get(state_name)
+            
+            # Handle common tied embedding patterns
+            if m is None:
+                if state_name == "lm_head.weight" and "embed_tokens.weight" in full_masks_cpu:
+                    m = full_masks_cpu["embed_tokens.weight"]
+                elif state_name == "embed_tokens.weight" and "lm_head.weight" in full_masks_cpu:
+                    m = full_masks_cpu["lm_head.weight"]
+            
+            # Default mask if still not found
+            if m is None:
+                m = torch.ones(tuple(state_tensor.shape), dtype=torch.float32, device="cpu")
+            
+            # Convert and validate
+            if m.dtype == torch.bool:
+                m = m.to(torch.float32)
+                
+            if tuple(m.shape) != tuple(state_tensor.shape):
+                raise RuntimeError(f"Mask shape mismatch for {state_name}: mask {tuple(m.shape)} vs param {tuple(state_tensor.shape)}")
+            
+            out[state_name] = m.to(device="cpu", dtype=state_tensor.dtype, copy=False)
+        
+        return out
+    else:
+        return {}
+
+def _any_match(patterns, key: str) -> bool:
+    if not patterns:
+        return True  # if include=None, include everything (backward compatible)
+    return any(fnmatch.fnmatch(key, pat) for pat in patterns)
+
+def build_full_masks_before_wrap_from_dir(
+    actor_unwrapped: nn.Module,
+    mask_dir: str,
+    include: list[str] | None = None,
+    strict: bool = False,
+    default: str = "ones",  # "ones" or "random"
+    mask_mode: str = "std",  # keep or reverse
+    mask_spec: str = ""
+):
+    """
+    Load masks from mask_dir using naming:
+      layer{idx}__{module_with_dots_as_underscores}_{pname}_mask.pt
+    Only params whose (module_path_without_prefix + '.' + pname) match any pattern
+    in `include` will try to load a mask. Others receive an all-ones (or random) mask.
+
+    Examples for `include` patterns:
+        [
+          "self_attn.q_proj.weight",
+          "self_attn.k_proj.weight",
+          "self_attn.v_proj.weight",
+          "self_attn.o_proj.weight",
+          "mlp.down_proj.weight",
+          "mlp.gate_proj.weight",
+          "mlp.up_proj.weight",
+        ]
+      Globs work too, e.g. "self_attn.*_proj.weight" or "mlp.*.weight".
+    """
+ 
+
+    mask_dir = Path(mask_dir)
+    is_postprocessed = "postprocessed" in str(mask_dir)
+    if not mask_dir.is_dir():
+        raise NotADirectoryError(f"Mask directory not found: {mask_dir}")
+
+    full = {}
+    missing_included = []
+    param_list = list(actor_unwrapped.named_parameters())
+
+    param_cnt = 0
+    SEED=42
+    for name, p in param_list:
+        parts = name.split(".")
+        mask_filename = None
+        module_key_for_match = None  # like "self_attn.q_proj.weight"
+
+        # -------- Case 1: Layered param --------
+        if "layers" in parts:
+            try:
+                layer_idx_pos = parts.index("layers") + 1
+                idx = int(parts[layer_idx_pos])
+                module_name_parts = parts[layer_idx_pos + 1:-1]  # exclude pname
+                module_name = ".".join(module_name_parts)
+                pname = parts[-1]
+                key_name = module_name.replace(".", "_")
+                # mask_filename = f"layer{idx}__{key_name}_{pname}_mask.pt"
+                # NOTE(hanqing): change to gradmask for postprocessed mask
+                # mask_filename = f"layer{idx}__{key_name}_{pname}_gradmask.pt"
+                suffix = "gradmask.pt" if is_postprocessed else "mask.pt"
+
+                if mask_spec:
+                    suffix = f"mask_{mask_spec}_mask.pt"
+                else:
+                    is_principal = "principal" in str(mask_dir)
+                    is_plus = "++" in str(mask_dir)
+                    if is_principal and not is_plus:
+                        suffix = "mask_principal_r256_mask.pt"
+                    elif is_principal and is_plus:
+                        suffix = "mask_smallest+principal++_mask.pt"
+                
+                mask_filename = f"layer{idx}__{key_name}_{pname}_{suffix}"
+                module_key_for_match = f"{module_name}.{pname}"  # e.g. "self_attn.q_proj.weight"
+            except (ValueError, IndexError):
+                # fall back below
+                pass
+
+        # -------- Case 2: Non-layer param (embed_tokens, lm_head, etc.) --------
+        if mask_filename is None:
+            pname = parts[-1]
+            key_name = "_".join(parts[:-1])
+            # historical quirk
+            if "embed_tokens" in key_name:
+                key_name = "embed_tokens"
+                module_key_for_match = f"embed_tokens.{pname}"  # "embed_tokens.weight" or ".bias"
+                mask_filename = f"{key_name}_mask.pt"            # kept as-is (old convention)
+            else:
+                # general non-layer fallback -> keep original convention:
+                module_key_for_match = f"{'.'.join(parts[:-1])}.{pname}"
+                mask_filename = f"{key_name}_mask.pt"
+
+        # Decide if we should try to load a mask for this param
+        should_include = _any_match(include, module_key_for_match)
+
+        if should_include:
+            mask_path = mask_dir / mask_filename
+            if mask_path.is_file():
+                mask = torch.load(mask_path, map_location="cpu").to(dtype=torch.float32)
+
+                if mask_mode == "reverse":
+                    # mask those unupdated weights
+                    mask = 1 - mask
+                elif mask_mode == "ones":
+                    # use all
+                    mask = torch.ones_like(mask, dtype=torch.float32)
+                elif mask_mode == "std_random":
+                    # we use a random mask based on the ratio
+                    # ratio = mask.sum() / mask.numel()
+                    # mask = (torch.rand_like(mask) < ratio).float()
+                    ratio = mask.sum().item() / mask.numel()
+
+                    # make a generator with seed offset by layer index
+                    g = torch.Generator(device=mask.device)
+                    g.manual_seed(SEED + param_cnt)
+
+                    # draw Bernoulli samples with probability=ratio
+                    # mask = (torch.rand_like(mask, generator=g) < ratio).float()
+                    mask = (torch.rand(mask.size(), generator=g, device=mask.device) < ratio).float()
+                elif mask_mode == "std_random_50":
+                    # we sample 50% from the 1-mask and add to the original mask
+                    # ratio = 0.5
+                    # make a generator with seed offset by layer index
+                    g = torch.Generator(device=mask.device)
+                    g.manual_seed(SEED + param_cnt)
+
+                    m = (mask > 0)
+                    flat = m.flatten()
+                    zero_idx = (~flat).nonzero(as_tuple=False).squeeze(1)
+                    k = zero_idx.numel() // 2
+
+                    if k > 0:
+                        perm = torch.randperm(zero_idx.numel(), generator=g, device=mask.device)[:k]
+                        add_idx = zero_idx[perm]
+                        flat[add_idx] = True
+
+                    mask = flat.view_as(m).to(dtype=torch.float32)
+
+                elif mask_mode == "reverse_random":
+                    mask = 1 - mask
+                    
+                    ratio = mask.sum().item() / mask.numel()
+
+                    # make a generator with seed offset by layer index
+                    g = torch.Generator(device=mask.device)
+                    g.manual_seed(SEED + param_cnt)
+
+                    # draw Bernoulli samples with probability=ratio
+                    # mask = (torch.rand_like(mask, generator=g) < ratio).float()
+                    mask = (torch.rand(mask.size(), generator=g, device=mask.device) < ratio).float()
+
+                if tuple(mask.shape) != tuple(p.shape):
+                    raise ValueError(
+                        f"Shape mismatch for {name}: param {tuple(p.shape)}, mask {tuple(mask.shape)}"
+                    )
+                full[name] = mask.contiguous()
+                logging.warning(f"Loaded mask for {name} from {mask_path} in {mask_mode} mode")
+            else:
+                # Included but missing on disk
+                missing_included.append(mask_filename)
+
+                # raise ValueError(f" we need {mask_filename} to be present in {mask_dir} for {name} but it is not found.")
+                if strict:
+                    continue  # collect and raise after loop
+                # fall through to default fill
+                if default == "random":
+                    # mask = (torch.rand(p.shape) < 0.5).float()
+                    # we use a fixed seed to ensure reproducibility
+                    # use a random mask based on the observed ratio
+                    # ratio = mask.sum().item() / mask.numel()
+                    ratio = 0.5
+
+                    # make a generator with seed offset by layer index
+                    g = torch.Generator(device=mask.device)
+                    g.manual_seed(SEED + param_cnt)
+
+                    # draw Bernoulli samples with probability=ratio
+                    # mask = (torch.rand_like(mask, generator=g) < ratio).float()
+                    mask = (torch.rand(mask.size(), generator=g, device=mask.device) < ratio).float()
+                else:
+                    mask = torch.ones(p.shape, dtype=torch.float32, device="cpu")
+                full[name] = mask.contiguous()
+                logging.warning(f"Filled {default} mask for {name} as {mask_filename} is missing in {mask_dir}")
+        else:
+            # Not included: pass-through mask (default all-ones or random if you want)
+            # log.info(f"we fill for {name} with default mask as it is not included by the filter.")
+            if default == "random":
+                mask = (torch.rand(p.shape) < 0.5).float()
+            else:
+                mask = torch.ones(p.shape, dtype=torch.float32, device="cpu")
+            full[name] = mask.contiguous()
+
+            logging.warning(f"Filled {default} mask for {name} as {name} is not included")
+
+        param_cnt += 1
+
+    if missing_included and strict:
+        raise FileNotFoundError(
+            f"Missing {len(missing_included)} included mask files in {mask_dir}:\n" +
+            "\n".join(missing_included)
+        )
+    elif missing_included:
+        logging.warning(f"Missing {len(missing_included)} included mask files in {mask_dir}; filled with {default} masks.")
+        for m in missing_included:
+            logging.warning(f"Filled: {m}")
+
+    logging.info(f"Prepared masks for {len(full)}/{len(param_list)} params (include filter: {include})")
+    return full
+
+def build_actor_full_state_before_wrap(actor_unwrapped: nn.Module):
+    """
+    Only rank0 returns the full state dict; other ranks return {} to avoid meta copying.
+    """
+    if not dist.is_initialized() or dist.get_rank() == 0:
+        return actor_unwrapped.state_dict()
+    else:
+        return {}
+
 class ActorRolloutRefWorker(Worker, DistProfilerExtension):
     """
     This worker can be instantiated as a standalone actor or a standalone rollout or a standalone reference policy
@@ -300,6 +577,9 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
         from verl.utils.torch_dtypes import PrecisionType
 
         assert role in ["actor", "ref"]
+
+        assert not (role == "ref" and self._is_lora), "LoRA is not supported for ref policy now"
+
 
         log_gpu_memory_usage(f"Before init {role} from HF AutoModel", logger=logger)
         local_path = model_path

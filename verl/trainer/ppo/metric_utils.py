@@ -208,6 +208,135 @@ def compute_data_metrics(batch: DataProto, use_critic: bool = True) -> dict[str,
         "prompt_length/clip_ratio": torch.mean(torch.eq(prompt_length, max_prompt_length).float()).detach().item(),
     }
 
+    # NOTE(hanqing): Start of code change to inspect the loss of both pos and neg ones
+    pos_batch = batch[sequence_score > 0]
+    if pos_batch.batch['responses'].shape[0] != 0:
+        pos_sequence_score = pos_batch.batch["token_level_scores"].sum(-1)
+        pos_sequence_reward = pos_batch.batch["token_level_rewards"].sum(-1)
+
+        pos_advantages = pos_batch.batch["advantages"]
+        pos_returns = pos_batch.batch["returns"]
+
+        pos_max_response_length = pos_batch.batch["responses"].shape[-1]
+
+        pos_prompt_mask = pos_batch.batch["attention_mask"][:, :-pos_max_response_length].bool()
+        pos_response_mask = pos_batch.batch["attention_mask"][:, -pos_max_response_length:].bool()
+
+        pos_max_prompt_length = pos_prompt_mask.size(-1)
+
+        pos_response_info = _compute_response_info(pos_batch)
+        pos_prompt_length = pos_response_info["prompt_length"]
+        pos_response_length = pos_response_info["response_length"]
+
+        pos_valid_adv = torch.masked_select(pos_advantages, pos_response_mask)
+        pos_valid_returns = torch.masked_select(pos_returns, pos_response_mask)
+
+        pos_metrics = {
+            # score
+            "critic_pos/score/mean": torch.mean(pos_sequence_score).detach().item(),
+            "critic_pos/score/max": torch.max(pos_sequence_score).detach().item(),
+            "critic_pos/score/min": torch.min(pos_sequence_score).detach().item(),
+            # reward
+            "critic_pos/rewards/mean": torch.mean(pos_sequence_reward).detach().item(),
+            "critic_pos/rewards/max": torch.max(pos_sequence_reward).detach().item(),
+            "critic_pos/rewards/min": torch.min(pos_sequence_reward).detach().item(),
+            # adv
+            "critic_pos/advantages/mean": torch.mean(pos_valid_adv).detach().item(),
+            "critic_pos/advantages/max": torch.max(pos_valid_adv).detach().item(),
+            "critic_pos/advantages/min": torch.min(pos_valid_adv).detach().item(),
+            # returns
+            "critic_pos/returns/mean": torch.mean(pos_valid_returns).detach().item(),
+            "critic_pos/returns/max": torch.max(pos_valid_returns).detach().item(),
+            "critic_pos/returns/min": torch.min(pos_valid_returns).detach().item(),
+
+            # response length
+            "response_length/pos/mean": torch.mean(pos_response_length).detach().item(),
+            "response_length/pos/max": torch.max(pos_response_length).detach().item(),
+            "response_length/pos/min": torch.min(pos_response_length).detach().item(),
+            "response_length/pos/clip_ratio": torch.mean(torch.eq(pos_response_length, pos_max_response_length).float()).detach().item(),
+            # prompt length
+            "prompt_length/pos/mean": torch.mean(pos_prompt_length).detach().item(),
+            "prompt_length/pos/max": torch.max(pos_prompt_length).detach().item(),
+            "prompt_length/pos/min": torch.min(pos_prompt_length).detach().item(),
+            "prompt_length/pos/clip_ratio": torch.mean(torch.eq(pos_prompt_length, pos_max_prompt_length).float()).detach().item(),
+        }
+        metrics.update(pos_metrics)
+
+    neg_batch = batch[sequence_score <= 0]
+    if neg_batch.batch['responses'].shape[0] != 0:
+        neg_sequence_score = neg_batch.batch['token_level_scores'].sum(-1)
+        neg_sequence_reward = neg_batch.batch['token_level_rewards'].sum(-1)
+
+        neg_advantages = neg_batch.batch['advantages']
+        neg_returns = neg_batch.batch['returns']
+
+        neg_max_response_length = neg_batch.batch['responses'].shape[-1]
+
+        neg_prompt_mask = neg_batch.batch['attention_mask'][:, :-neg_max_response_length].bool()
+        neg_response_mask = neg_batch.batch['attention_mask'][:, -neg_max_response_length:].bool()
+
+        neg_max_prompt_length = neg_prompt_mask.size(-1)
+
+        neg_response_info = _compute_response_info(neg_batch)
+        neg_prompt_length = neg_response_info['prompt_length']
+        neg_response_length = neg_response_info['response_length']
+
+        neg_valid_adv = torch.masked_select(neg_advantages, neg_response_mask)
+        neg_valid_returns = torch.masked_select(neg_returns, neg_response_mask)
+
+        neg_metrics = {
+            # score
+            'critic_neg/score/mean':
+                torch.mean(neg_sequence_reward).detach().item(),
+            'critic_neg/score/max':
+                torch.max(neg_sequence_reward).detach().item(),
+            'critic_neg/score/min':
+                torch.min(neg_sequence_reward).detach().item(),
+            # reward
+            'critic_neg/rewards/mean':
+                torch.mean(neg_sequence_reward).detach().item(),
+            'critic_neg/rewards/max':
+                torch.max(neg_sequence_reward).detach().item(),
+            'critic_neg/rewards/min':
+                torch.min(neg_sequence_reward).detach().item(),
+            # adv
+            'critic_neg/advantages/mean':
+                torch.mean(neg_valid_adv).detach().item(),
+            'critic_neg/advantages/max':
+                torch.max(neg_valid_adv).detach().item(),
+            'critic_neg/advantages/min':
+                torch.min(neg_valid_adv).detach().item(),
+            # returns
+            'critic_neg/returns/mean':
+                torch.mean(neg_valid_returns).detach().item(),
+            'critic_neg/returns/max':
+                torch.max(neg_valid_returns).detach().item(),
+            'critic_neg/returns/min':
+                torch.min(neg_valid_returns).detach().item(),
+
+            # response length
+            'response_length/neg/mean':
+                torch.mean(neg_response_length).detach().item(),
+            'response_length/neg/max':
+                torch.max(neg_response_length).detach().item(),
+            'response_length/neg/min':
+                torch.min(neg_response_length).detach().item(),
+            'response_length/neg/clip_ratio':
+                torch.mean(torch.eq(neg_response_length, neg_max_response_length).float()).detach().item(),
+            # prompt length
+            'prompt_length/neg/mean':
+                torch.mean(neg_prompt_length).detach().item(),
+            'prompt_length/neg/max':
+                torch.max(neg_prompt_length).detach().item(),
+            'prompt_length/neg/min':
+                torch.min(neg_prompt_length).detach().item(),
+            'prompt_length/neg/clip_ratio':
+                torch.mean(torch.eq(neg_prompt_length, neg_max_prompt_length).float()).detach().item(),
+        }
+        metrics.update(neg_metrics)
+    # NOTE(hanqing): End of code change to inspect the loss of both pos and neg ones
+
+
     # multi-turn conversation
     if "__num_turns__" in batch.non_tensor_batch:
         num_turns = batch.non_tensor_batch["__num_turns__"]

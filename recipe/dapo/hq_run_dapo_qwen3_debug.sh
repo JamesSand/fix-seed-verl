@@ -35,17 +35,20 @@ NNODES=1
 NGPUS_PER_NODE=8
 new_seed=42
 strategy=fsdp2
-total_training_steps=20
+total_training_steps=1
 
+
+note="lora-test"
+exp_name="${exp_name}-${note}"
 
 # Paths
 RAY_DATA_HOME=${RAY_DATA_HOME:-"${HOME}/verl"}
-MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-0.6B-Base"}
+MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-4B-Base"}
 CKPTS_DIR=${CKPTS_DIR:-"./ckpts/${project_name}/${exp_name}"}
 TRAIN_FILE=${TRAIN_FILE:-"/fsx/hanqing/lucky_rl_v2/verl/data/deepmath/train.parquet"}
 TEST_FILE="['./data/benchmarks/processed/aime24_processed.parquet', './data/benchmarks/processed/amc23_processed.parquet']"
 
-val_before_train=True
+val_before_train=False
 val_n=8
 # Algorithm
 temperature=1.0
@@ -61,6 +64,12 @@ infer_ppo_max_token_len=$((max_prompt_length + max_response_length))
 offload=True
 gen_tp=4
 fsdp_size=-1
+
+# actor_rollout_ref.model.use_shm=True \
+# actor_rollout_ref.model.lora_rank=32 \
+# actor_rollout_ref.model.lora_alpha=32 \
+# actor_rollout_ref.model.target_modules=all-linear \
+# actor_rollout_ref.rollout.layered_summon=False \
 
 HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
     actor_rollout_ref.actor.strategy=${strategy} \
@@ -127,6 +136,7 @@ HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
     reward_model.overlong_buffer.enable=${enable_overlong_buffer} \
     reward_model.overlong_buffer.len=${overlong_buffer_len} \
     reward_model.overlong_buffer.penalty_factor=${overlong_penalty_factor} \
+    reward_model.overlong_buffer.log=True \
     +reward_model.overlong_buffer.overlong_policy=${overlong_policy} \
     trainer.logger=['console','wandb'] \
     trainer.project_name="${project_name}" \

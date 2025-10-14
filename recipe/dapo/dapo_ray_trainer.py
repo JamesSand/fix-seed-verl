@@ -181,6 +181,15 @@ class RayDAPOTrainer(RayPPOTrainer):
                             reward_result = self.reward_fn(new_batch, return_dict=True)
                             reward_tensor = reward_result["reward_tensor"]
                             reward_extra_infos_dict = reward_result.get("reward_extra_info", {})
+
+                            # print to debug now to print what's inside reward result
+                            # print(f"reward_result: {reward_result}")
+                            # # check length for reward_tensor
+                            # print(f"{len(reward_tensor)=}, {len(new_batch)=}")
+                            # print(f"shape of one reward: {reward_tensor[0].shape}")
+                            # print(f"{reward_tensor=}")
+                            # print(f"{reward_extra_infos_dict=}")
+                            # raise NotImplementedError("This is under testing now, do not use it")
                         except Exception as e:
                             print(f"Error in reward_fn: {e}")
                             reward_tensor = self.reward_fn(new_batch)
@@ -255,11 +264,17 @@ class RayDAPOTrainer(RayPPOTrainer):
                                 is_last_step = self.global_steps >= self.total_training_steps
                                 continue
                             else:
-                                raise ValueError(
-                                    f"{num_gen_batches=} >= {max_num_gen_batches=}."
-                                    + " Generated too many. Please check if your data are too difficult."
-                                    + " You could also try set max_num_gen_batches=0 to enable endless trials."
-                                )
+                                # NOTE(hanqing): this line can help us on very long rollout when we want to use a smaller max_num_gen_batches
+                                world_size = self.actor_rollout_wg.world_size 
+                                max_batch_size = (batch.batch['input_ids'].shape[0] // world_size) * world_size
+                                batch = batch[:max_batch_size]
+                                logger.warning(f"Reach max gen batches {num_gen_batches}: Raw Batch Size: {self.config.data.train_batch_size}, Retain Size: {num_prompt_in_batch}")
+
+                                # raise ValueError(
+                                #     f"{num_gen_batches=} >= {max_num_gen_batches=}."
+                                #     + " Generated too many. Please check if your data are too difficult."
+                                #     + " You could also try set max_num_gen_batches=0 to enable endless trials."
+                                # )
                         else:
                             # Align the batch
                             traj_bsz = self.config.data.train_batch_size * self.config.actor_rollout_ref.rollout.n

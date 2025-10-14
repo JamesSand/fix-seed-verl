@@ -272,6 +272,7 @@ class DataParallelPPOActor(BasePPOActor):
 
             return entropy, log_probs
 
+    #TODO(hanqing): update optimizer step to support grad masking
     def _optimizer_step(self):
         assert self.config.grad_clip is not None
 
@@ -431,6 +432,8 @@ class DataParallelPPOActor(BasePPOActor):
                         model_inputs, temperature=temperature, calculate_entropy=calculate_entropy
                     )
 
+                    # TODO(hanqing): add the entropy-based selective backprop
+
                     if on_policy:
                         old_log_prob = log_prob.detach()
                     else:
@@ -484,6 +487,7 @@ class DataParallelPPOActor(BasePPOActor):
                             "actor/pg_clipfrac": pg_clipfrac.detach().item(),
                             "actor/ppo_kl": ppo_kl.detach().item(),
                             "actor/pg_clipfrac_lower": pg_clipfrac_lower.detach().item(),
+                            "actor/action_reward": action_reward.detach().item(),
                         }
                     )
                     append_to_dict(metrics, micro_batch_metrics)

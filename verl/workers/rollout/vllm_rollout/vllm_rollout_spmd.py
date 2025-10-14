@@ -226,6 +226,8 @@ class vLLMRollout(BaseRollout):
         for k in config.keys():
             if hasattr(SamplingParams(), str(k)) and k != "seed":
                 kwargs[k] = config.get(k)
+        
+        # NOTE(hanqing): a cruicial setting as old verlm set n > 1 in ray_trainer, not repeat the prompts in ray_trainer
         kwargs["n"] = 1  # already repeat in ray_trainer
         print(f"kwargs: {kwargs}")
         self.sampling_params = SamplingParams(**kwargs)

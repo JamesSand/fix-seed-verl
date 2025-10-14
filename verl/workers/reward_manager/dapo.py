@@ -78,7 +78,6 @@ class DAPORewardManager(AbstractRewardManager):
         valid_response_ids = response_ids[:valid_response_length]
 
         # NOTE(hanqing): here is important, QWEN3 model doesn't consider think as special token, otherwise we need to consider it to avoid being moved
-
         prompt_str = self.tokenizer.decode(valid_prompt_ids, skip_special_tokens=True)
         response_str = self.tokenizer.decode(valid_response_ids, skip_special_tokens=True)
         
@@ -245,6 +244,8 @@ class DAPORewardManager(AbstractRewardManager):
                     reward_extra_info["overlong"].append(overlong_reward < 0)
                 
             reward_tensor[idx, valid_response_length - 1] = score
+
+            # print(f"Final reward for item {idx}: {score} (base: {base}) - reward tensor updated at position {valid_response_length - 1}: {reward_tensor[idx, valid_response_length - 1].item()}")
 
             # print for debug
             # data_source = data[idx]['data_source']
