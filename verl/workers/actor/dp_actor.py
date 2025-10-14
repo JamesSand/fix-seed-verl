@@ -481,13 +481,15 @@ class DataParallelPPOActor(BasePPOActor):
                         loss = policy_loss * loss_scale_factor
                     loss.backward()
 
+                    # action_reward = verl_F.masked_sum(log_prob, response_mask) / responses.numel()
+
                     micro_batch_metrics.update(
                         {
                             "actor/pg_loss": pg_loss.detach().item() * loss_scale_factor,
                             "actor/pg_clipfrac": pg_clipfrac.detach().item(),
                             "actor/ppo_kl": ppo_kl.detach().item(),
                             "actor/pg_clipfrac_lower": pg_clipfrac_lower.detach().item(),
-                            "actor/action_reward": action_reward.detach().item(),
+                            # "actor/action_reward": action_reward.detach().item(),
                         }
                     )
                     append_to_dict(metrics, micro_batch_metrics)

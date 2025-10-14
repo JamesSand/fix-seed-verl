@@ -27,6 +27,7 @@ from typing import Any, Optional
 import numpy as np
 import psutil
 import torch
+import torch.nn as nn
 import torch.distributed
 import torch.distributed as dist
 from codetiming import Timer
