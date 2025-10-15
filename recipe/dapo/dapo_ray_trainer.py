@@ -132,7 +132,9 @@ class RayDAPOTrainer(RayPPOTrainer):
                         batch_keys=["input_ids", "attention_mask", "position_ids"],
                         non_tensor_batch_keys=["raw_prompt_ids"],
                     )
-                gen_batch = gen_batch.repeat(repeat_times=self.config.actor_rollout_ref.rollout.n, interleave=True)
+
+                # NOTE(hanqing): modify this back to the old logic
+                # gen_batch = gen_batch.repeat(repeat_times=self.config.actor_rollout_ref.rollout.n, interleave=True)
 
                 is_last_step = self.global_steps >= self.total_training_steps
 
@@ -165,6 +167,15 @@ class RayDAPOTrainer(RayPPOTrainer):
                     # repeat to align with repeated responses in rollout
                     new_batch = new_batch.repeat(repeat_times=self.config.actor_rollout_ref.rollout.n, interleave=True)
                     new_batch = new_batch.union(gen_batch_output)
+
+                    # ensure the size if right: vllm will generate n responces for each prompt
+                    expected_bsz = self.config.data.gen_batch_size * self.config.actor_rollout_ref.rollout.n
+                    if len(new_batch) != expected_bsz:
+                        raise ValueError(
+                            f"Batch size mismatch after generation. Got {len(new_batch)}, expected {expected_bsz}. "
+                            + "This is likely due to OOM or other errors during generation. "
+                            + "You can try to reduce the generation batch size or the response length."
+                        )
 
                     with marked_timer("reward", timing_raw, "yellow"):
                         # compute scores. Support both model and function-based.

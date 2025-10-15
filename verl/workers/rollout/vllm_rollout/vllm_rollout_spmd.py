@@ -37,7 +37,7 @@ import time
 from contextlib import contextmanager
 from dataclasses import asdict
 from types import MethodType
-from typing import Any, Generator
+from typing import Any, Generator, Dict, List, Union
 
 import numpy as np
 import ray
@@ -77,6 +77,17 @@ logger.setLevel(os.getenv("VERL_LOGGING_LEVEL", "WARN"))
 # 1. support pp in vllm
 # 2. passing tokenizer is not necessary? no encoding/decoding is happending here
 # 3. simplify init logics
+
+
+def _repeat_interleave(value: Union[torch.Tensor, np.ndarray], repeats: int) -> Union[torch.Tensor, List[Any]]:
+
+    if isinstance(value, torch.Tensor):
+
+        return value.repeat_interleave(repeats, dim=0)
+
+    else:
+
+        return np.repeat(value, repeats, axis=0)
 
 
 # NOTE(sgm): add for verl. We can optimize it by making the dataloader yield List[int] without padding.
@@ -228,7 +239,8 @@ class vLLMRollout(BaseRollout):
                 kwargs[k] = config.get(k)
         
         # NOTE(hanqing): a cruicial setting as old verlm set n > 1 in ray_trainer, not repeat the prompts in ray_trainer
-        kwargs["n"] = 1  # already repeat in ray_trainer
+        # NOTE(hanqing): we disable this in ray_trainer to boost speed by reusing vllm optimiazaiton with same prompt but n responces
+        # kwargs["n"] = 1  # already repeat in ray_trainer
         print(f"kwargs: {kwargs}")
         self.sampling_params = SamplingParams(**kwargs)
 
@@ -356,7 +368,6 @@ class vLLMRollout(BaseRollout):
 
             # TODO(sgm): disable logprob when recompute_log_prob is enable
             # if n = 1: (bs, response_length) ; if n > 1: (bs * n, response_length)
-
             response = []
             rollout_log_probs = []
             for output in outputs:
@@ -377,6 +388,30 @@ class vLLMRollout(BaseRollout):
                     rollout_log_probs, -1, max_length=self.config.response_length
                 ).to(idx.device)
                 rollout_log_probs = rollout_log_probs.to(torch.float32)
+            
+            if self.sampling_params.n > 1 and do_sample:
+
+                idx = _repeat_interleave(idx, self.sampling_params.n)
+
+                attention_mask = _repeat_interleave(attention_mask, self.sampling_params.n)
+
+                position_ids = _repeat_interleave(position_ids, self.sampling_params.n)
+
+                batch_size = batch_size * self.sampling_params.n
+
+                # NOTE(linjunrong): for multi-turn https://github.com/volcengine/verl/pull/1037
+
+                if "tools_kwargs" in non_tensor_batch.keys():
+
+                    non_tensor_batch["tools_kwargs"] = _repeat_interleave(non_tensor_batch["tools_kwargs"], self.sampling_params.n)
+
+                if "interaction_kwargs" in non_tensor_batch.keys():
+
+                    non_tensor_batch["interaction_kwargs"] = _repeat_interleave(non_tensor_batch["interaction_kwargs"], self.sampling_params.n)
+
+                if "raw_prompt" in non_tensor_batch.keys():
+
+                    non_tensor_batch["raw_prompt"] = _repeat_interleave(non_tensor_batch["raw_prompt"], self.sampling_params.n)
 
             seq = torch.cat([idx, response], dim=-1)
 

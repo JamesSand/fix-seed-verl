@@ -274,14 +274,14 @@ class DAPORewardManager(AbstractRewardManager):
                 ground_truth = data_item.non_tensor_batch["reward_model"]["ground_truth"]
                 # response_str = self.tokenizer.decode(valid_response_ids, skip_special_tokens=True)
 
-                print("[prompt]", prompt_str)
-                print("[response]", response_str)
-                print("[ground_truth]", ground_truth)
-                if isinstance(score, dict):
-                    for key, value in score.items():
-                        print(f"[{key}]", value)
-                else:
-                    print("[score]", score)
+                # print("[prompt]", prompt_str)
+                # print("[response]", response_str)
+                # print("[ground_truth]", ground_truth)
+                # if isinstance(score, dict):
+                #     for key, value in score.items():
+                #         print(f"[{key}]", value)
+                # else:
+                #     print("[score]", score)
         
         # Cleaning up resources
         gc.collect()
