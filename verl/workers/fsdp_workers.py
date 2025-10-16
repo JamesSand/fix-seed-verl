@@ -759,7 +759,8 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
         auto_wrap_policy = get_fsdp_wrap_policy(
             module=actor_module,
             config=fsdp_config.get("wrap_policy", None),
-            is_lora=self.config.model.get("lora_rank", 0) > 0,
+            is_lora=self._is_lora, # we will ask ref model not use lora
+            # is_lora=self.config.model.get("lora_rank", 0) > 0,
         )
 
         if self._is_rollout and self.config.rollout.name == "hf":
