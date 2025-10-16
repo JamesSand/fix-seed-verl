@@ -698,6 +698,7 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
                 # Convert config to regular Python types before creating PEFT model
                 lora_config = {
                     "task_type": TaskType.CAUSAL_LM,
+                    "init_lora_weights" : self.config.model.lora_init,
                     "r": self.config.model.lora_rank,
                     "lora_alpha": self.config.model.lora_alpha,
                     "target_modules": convert_to_regular_types(self.config.model.target_modules),
