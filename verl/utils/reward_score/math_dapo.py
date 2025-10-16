@@ -18,7 +18,18 @@ import signal
 from typing import Optional, List, Tuple
 from math_verify import parse
 from math_verify import verify as m_verify
-from .reward_config import ScoringConfig
+# from .reward_config import ScoringConfig
+from dataclasses import dataclass, field
+@dataclass
+class ScoringConfig:
+    correct_score: float = 1.0
+    incorrect_score: float = -1.0
+    format_error_score: float = -1.0
+    unk_error_score: float = -1.0
+    wo_bos_think: float = -2.0
+    wo_eos_think: float = -0.5
+    default_score: float = -1.0
+
 scoring_config = ScoringConfig()
 
 
@@ -262,7 +273,7 @@ def math_verify_from_sky(solution_str: str, ground_truth: str):
     # print(ground_truth)
     ground_truth = [ground_truth] if isinstance(ground_truth, str) else ground_truth
     try:
-        math_verify_parsed = parse(solution_str, parsing_timeout=5)
+        math_verify_parsed = parse(solution_str, parsing_timeout=10)
     except Exception:
         return scoring_config.incorrect_score
 
@@ -286,9 +297,9 @@ def math_verify_from_sky(solution_str: str, ground_truth: str):
     for gt in ground_truth:
         try:
             if m_verify(
-                parse(f"\\boxed{{{gt}}}", parsing_timeout=5),
+                parse(f"\\boxed{{{gt}}}", parsing_timeout=10),
                 math_verify_parsed,
-                timeout_seconds=5,
+                timeout_seconds=10,
             ):
                 return scoring_config.correct_score
         except Exception:
@@ -346,7 +357,7 @@ CASES: List[Tuple[str, str, bool, str]] = [
         "display-$$ correct",
     ),
     (
-        r"The answer is \[ \boxed{\frac{1}{2}+32c} \].",
+        r"The answer is \[ \boxed{$\frac{1}{2}+32c$} \].",
         r"\frac{1}{2}+32c",
         True,
         r"display-\[\] correct",
@@ -388,7 +399,7 @@ CASES: List[Tuple[str, str, bool, str]] = [
 
     # --- Multiple boxed: last one should be used ---
     (
-        r"Try 1: \boxed{123}. But the final is \boxed{456}.",
+        r"Try 1: \boxed{123}. But the final is \boxed{$456$}.",
         r"456",
         True,
         "take-last-boxed",
@@ -427,6 +438,22 @@ CASES: List[Tuple[str, str, bool, str]] = [
         True,
         r"\frac12 shorthand",
     ),
+    (
+        r"Thus, the statement is always true for odd perfect numbers \(q^k n^2\).\n"
+        r"\[ \boxed{Yes} \]\n",
+        r"yes",
+        True,
+        "boxed yes",
+    ),
+    # (
+    #     r"Thus, the statement is always true for odd perfect numbers \(q^k n^2\).
+    #     \[
+    #     \boxed{Yes}
+    #     \]
+    #     ",
+    #     True,
+    #     "boxed yes",
+    # )
 
     # --- Negatives (should be incorrect) ---
     (

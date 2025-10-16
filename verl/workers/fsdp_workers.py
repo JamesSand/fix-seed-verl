@@ -33,6 +33,7 @@ import torch.distributed as dist
 from codetiming import Timer
 from omegaconf import DictConfig, OmegaConf, open_dict
 from peft import LoraConfig, TaskType, get_peft_model
+import inspect
 from safetensors.torch import save_file
 from torch.distributed.device_mesh import init_device_mesh
 from torch.distributed.fsdp import FullyShardedDataParallel as FSDP
@@ -693,19 +694,35 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
             if enable_gradient_checkpointing:
                 actor_module.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
             if self._is_lora:
+                # NOTE(hanqing): here we have to pass the 
                 print("Applying LoRA to actor module")
                 actor_module.enable_input_require_grads()
                 # Convert config to regular Python types before creating PEFT model
-                lora_config = {
-                    "task_type": TaskType.CAUSAL_LM,
-                    "init_lora_weights" : self.config.model.lora_init,
-                    "r": self.config.model.lora_rank,
-                    "lora_alpha": self.config.model.lora_alpha,
-                    "target_modules": convert_to_regular_types(self.config.model.target_modules),
-                    "exclude_modules": convert_to_regular_types(self.config.model.exclude_modules),
-                    "bias": "none",
-                }
+                # Convert config to regular Python types before creating PEFT model
+                lora_config = {"task_type": TaskType.CAUSAL_LM, "r": self.config.model.lora_rank, "lora_alpha": self.config.model.lora_alpha, "target_modules": convert_to_regular_types(self.config.model.target_modules), "bias": "none"}
+                # Version-robust handling of init keyword (PiSSA / kaiming / true / etc.)
+                lora_init = self.config.model.get("lora_init", None)
+                if lora_init is not None:
+                    params = inspect.signature(LoraConfig.__init__).parameters
+                    if "lora_init" in params:
+                        lora_config["lora_init"] = lora_init
+                    elif "init_lora_weights" in params:
+                        lora_config["init_lora_weights"] = lora_init
+                    else:
+                        logger.warning("LoRA init not supported by this PEFT version; continuing without it.")
+
+
                 actor_module = get_peft_model(actor_module, LoraConfig(**lora_config))
+
+                # lora_config = {
+                #     "task_type": TaskType.CAUSAL_LM,
+                #     "r": self.config.model.lora_rank,
+                #     "lora_alpha": self.config.model.lora_alpha,
+                #     "target_modules": convert_to_regular_types(self.config.model.target_modules),
+                #     "exclude_modules": convert_to_regular_types(self.config.model.exclude_modules),
+                #     "bias": "none",
+                # }
+                # actor_module = get_peft_model(actor_module, LoraConfig(**lora_config))
 
         self.use_orig_params = fsdp_config.get("use_orig_params", False)
         if self.config.actor.get("freeze_vision_tower", False):

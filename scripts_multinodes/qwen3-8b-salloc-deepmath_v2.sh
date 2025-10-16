@@ -112,7 +112,7 @@ lora_target_modules="all-linear"
 total_training_steps=521
 save_freq=40
 test_freq=20
-lr=1e-6
+lr=2e-6
 
 # overlong_policy="raw_add" ["raw_add", "clamp_floor", "correct_only"]
 overlong_policy="raw_add"
@@ -242,10 +242,11 @@ bash -lc "
     trainer.test_freq=${test_freq} \
     trainer.save_freq=${save_freq} \
     trainer.val_before_train=${val_before_train} \
-    actor_rollout_ref.rollout.enforce_eager=True \
     trainer.total_epochs=10 \
     trainer.total_training_steps=${total_training_steps} \
     trainer.default_local_dir='${CKPTS_DIR}' \
     trainer.resume_mode=auto \
     trainer.log_val_generations=10
 "
+
+    # actor_rollout_ref.rollout.enforce_eager=True \
