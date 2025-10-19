@@ -279,7 +279,20 @@ class RayDAPOTrainer(RayPPOTrainer):
                                 world_size = self.actor_rollout_wg.world_size 
                                 max_batch_size = (batch.batch['input_ids'].shape[0] // world_size) * world_size
                                 batch = batch[:max_batch_size]
-                                logger.warning(f"Reach max gen batches {num_gen_batches}: Raw Batch Size: {self.config.data.train_batch_size}, Retain Size: {num_prompt_in_batch}")
+
+                                # NOTE(Zhizhou): Here, we might encouter max_batch_size = 0 issue when world_size is larger than batch size, we need to skip this step to aviod error.
+                                if max_batch_size == 0:
+                                    print(
+                                        f"Skip step: filtered batch has {batch.batch['input_ids'].shape[0]} samples, "
+                                        f"smaller than world_size={world_size}."
+                                    )
+                                    batch = None
+                                    num_prompt_in_batch = 0
+                                    num_gen_batches = 0
+                                    timing_raw = defaultdict(float)
+                                    continue 
+                        
+                                # logger.warning(f"Reach max gen batches {num_gen_batches}: Raw Batch Size: {self.config.data.train_batch_size}, Retain Size: {num_prompt_in_batch}")
 
                                 # raise ValueError(
                                 #     f"{num_gen_batches=} >= {max_num_gen_batches=}."
