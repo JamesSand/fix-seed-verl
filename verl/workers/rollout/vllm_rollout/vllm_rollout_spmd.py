@@ -120,6 +120,7 @@ class vLLMRollout(BaseRollout):
 
         model_path = model_config.local_path
         tokenizer = model_config.tokenizer
+        self.tokenizer = tokenizer #Zhizhou: store this tokenizer for debug
         model_hf_config = model_config.hf_config
         trust_remote_code = model_config.trust_remote_code
         self.lora_kwargs = (
@@ -379,6 +380,17 @@ class vLLMRollout(BaseRollout):
                         for i, logprob in enumerate(output.outputs[sample_id].logprobs):
                             curr_log_prob.append(logprob[response_ids[i]].logprob)
                         rollout_log_probs.append(curr_log_prob)
+                        
+            # Zhizhou: I add the following code for debug output
+            debug_rollout = os.getenv("VERL_DEBUG_PRINT_ROLLOUT", "0") == "1"
+            if debug_rollout:
+                for out in outputs:
+                    prompt_text = self.tokenizer.decode(out.prompt_token_ids, skip_special_tokens=False)
+                    for sample in out.outputs:
+                        resp_text = self.tokenizer.decode(sample.token_ids, skip_special_tokens=False)
+                        logger.info(f"[rollout prompt] {prompt_text}")
+                        logger.info(f"[rollout response] {resp_text}")
+            # Zhizhou: End
 
             response = pad_2d_list_to_length(response, self.pad_token_id, max_length=self.config.response_length).to(
                 idx.device

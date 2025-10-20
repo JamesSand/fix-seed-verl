@@ -325,6 +325,8 @@ class ValidationGenerationsLogger:
 
         if "vemlp_wandb" in loggers:
             self.log_generations_to_vemlp_wandb(samples, step)
+        if "console" in loggers:
+            self.log_generations_to_console(samples, step)
 
     def log_generations_to_vemlp_wandb(self, samples, step):
         from volcengine_ml_platform import wandb as vemlp_wandb
@@ -468,3 +470,15 @@ class ValidationGenerationsLogger:
         self.writer.add_text("val/generations", text_content, step)
         # Flush to ensure data is written
         self.writer.flush()
+
+    def log_generations_to_console(self, samples, step):
+        """Log validation samples to the local console"""
+        print(f"[val/generations] step={step}")
+        for idx, sample in enumerate(samples, start=1):
+            if len(sample) >= 3:
+                input_text, output_text, score = sample[0], sample[1], sample[2]
+            else:
+                input_text, output_text, score = sample, "", ""
+            print(f"  #{idx} score={score}")
+            print(f"    input: {input_text}")
+            print(f"    output: {output_text}")

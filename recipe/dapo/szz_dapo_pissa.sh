@@ -3,7 +3,14 @@
 # Zhizhou: These variables subject to change
 learning_rate=${learning_rate:-1e-5}
 # MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-0.6B"}
-MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-4B-Base"}
+# MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-4B-Base"}
+# MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-8B-Base"}
+MODEL_PATH=${MODEL_PATH:-"deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"}
+
+# "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"
+
+echo "learning_rate: ${learning_rate}"
+echo "MODEL_PATH: ${MODEL_PATH}"
 # Zhizhou: End 
 
 
@@ -52,19 +59,19 @@ total_training_steps=120
 RAY_DATA_HOME=${RAY_DATA_HOME:-"${HOME}/verl"}
 CKPTS_DIR=${CKPTS_DIR:-"./ckpts/${project_name}/${exp_name}"}
 
-# GSM8K dataset
-TRAIN_FILE=./data/gsm8k/train.parquet
-TEST_FILE=./data/gsm8k/test.parquet
+# # GSM8K dataset
+# TRAIN_FILE=./data/gsm8k/train.parquet
+# TEST_FILE=./data/gsm8k/test.parquet
 
-# # math dataset
-# TRAIN_FILE=${TRAIN_FILE:-"./data/math/train.parquet"}
-# TEST_FILE=${TEST_FILE:-"./data/math/test.parquet"}
+# math dataset
+TRAIN_FILE=${TRAIN_FILE:-"./data/math/train.parquet"}
+TEST_FILE=${TEST_FILE:-"./data/math/test.parquet"}
 
 # # Hanqing dataset
 # TRAIN_FILE=${TRAIN_FILE:-"./data/deepmath/train.parquet"}
 # TEST_FILE="['./data/amc23/test.parquet', './data/aime25/test.parquet']"
 
-val_before_train=True
+val_before_train=False
 val_n=4
 # Algorithm
 temperature=1.0
@@ -87,9 +94,12 @@ fsdp_size=-1
 # actor_rollout_ref.model.target_modules=all-linear \
 # actor_rollout_ref.rollout.layered_summon=False \
 
-LOG_FILE="./logs/${exp_name}.log"
+LOG_DIR="./logs"
+mkdir -p "${LOG_DIR}"
 
-HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
+LOG_FILE="${LOG_DIR}/${exp_name}.log"
+
+VERL_LOGGING_LEVEL=INFO VERL_DEBUG_PRINT_ROLLOUT=1 HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
     actor_rollout_ref.actor.strategy=${strategy} \
     actor_rollout_ref.ref.strategy=${strategy} \
     critic.strategy=${strategy} \
@@ -168,13 +178,13 @@ HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
     trainer.n_gpus_per_node=2 \
     trainer.nnodes="${NNODES}" \
     trainer.val_before_train=${val_before_train} \
-    trainer.test_freq=5 \
+    trainer.test_freq=1 \
     trainer.save_freq=20 \
     trainer.total_epochs=999999999999 \
     trainer.total_training_steps=${total_training_steps} \
     trainer.default_local_dir="${CKPTS_DIR}" \
     trainer.resume_mode=disable \
-    trainer.log_val_generations=10 2>&1 | tee -a "$LOG_FILE"
+    trainer.log_val_generations=1 2>&1 | tee -a "$LOG_FILE"
 
 exit ${PIPESTATUS[0]}
 

@@ -636,6 +636,7 @@ def collect_lora_params(module: FSDP, layered_summon: bool, base_sync_done: bool
                         for name, param in lora_params.items()
                     }
                 else:
+                    # NOTE(Zhizhou): If we set val_before_train=True, in pissa case, this will load only load the residual base model to vllm, this will cause output are all random.
                     model = peft_model.base_model.model
                     orig_dev = "cpu" if "cpu" in str(next(model.parameters()).device) else get_device_name()
                     model = model.to("cpu")
