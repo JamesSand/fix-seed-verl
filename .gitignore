@@ -1,3 +1,6 @@
+# Zhizhou: ignore whl
+**.whl*
+
 # hanqing's own
 
 ckpts/
