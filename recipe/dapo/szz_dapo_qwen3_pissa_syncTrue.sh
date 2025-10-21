@@ -26,7 +26,7 @@ model_basename=$(basename ${MODEL_PATH})
 sync_init_lora=True
 
 project_name='DAPO-Qwen3-val-init-debug'
-exp_name="DAPO-${model_basename}-lora-lr${learning_rate}-sync_init_lora${sync_init_lora}"
+exp_name="DAPO-${model_basename}-pissa-lr${learning_rate}-sync_init_lora${sync_init_lora}"
 
 adv_estimator=grpo
 
