@@ -1,5 +1,8 @@
 # Zhizhou: ignore whl
 **.whl*
+szz_utils/
+data/
+ckpt_fsdp_merged/
 
 # hanqing's own
 

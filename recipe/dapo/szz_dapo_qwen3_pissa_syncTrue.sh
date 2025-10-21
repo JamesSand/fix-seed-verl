@@ -1,22 +1,32 @@
 #!/usr/bin/env bash
 
 # Zhizhou: These variables subject to change
-learning_rate=${learning_rate:-1e-5}
+learning_rate=${learning_rate:-5e-5}
 MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-0.6B"}
 # MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-4B-Base"}
 # MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-8B-Base"}
+# MODEL_PATH=${MODEL_PATH:-"deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"}
+
+# "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"
 
 echo "learning_rate: ${learning_rate}"
 echo "MODEL_PATH: ${MODEL_PATH}"
 # Zhizhou: End 
 
-export CUDA_VISIBLE_DEVICES=2
+# export CUDA_VISIBLE_DEVICES=2,3
+
+ray_temp_dir="/ssd1/zhizhou/workspace/ray_temp"
+mkdir -p "${ray_temp_dir}"
+export TMPDIR="${ray_temp_dir}"
 
 
 model_basename=$(basename ${MODEL_PATH})
 
-project_name='DAPO-Qwen3-szz'
-exp_name="DAPO-${model_basename}-pissa-lr${learning_rate}"
+# Zhizhou: as long as this does not contain dummy. It will load both base and lora. 
+sync_init_lora=True
+
+project_name='DAPO-Qwen3-val-init-debug'
+exp_name="DAPO-${model_basename}-lora-lr${learning_rate}-sync_init_lora${sync_init_lora}"
 
 adv_estimator=grpo
 
@@ -29,7 +39,7 @@ clip_ratio_low=0.2
 clip_ratio_high=0.28
 
 max_prompt_length=512
-max_response_length=$((1024 * 1))
+max_response_length=$((1024 * 3))
 enable_overlong_buffer=True
 overlong_buffer_len=$((1024 * 1))
 overlong_penalty_factor=1.0
@@ -47,10 +57,10 @@ n_resp_per_prompt=8
 train_prompt_mini_bsz=32
 
 NNODES=1
-NGPUS_PER_NODE=1
+NGPUS_PER_NODE=2
 new_seed=42
 strategy=fsdp2
-total_training_steps=120
+total_training_steps=100
 
 # BASE_DIR=/ssd2/zhizhou/workspace/verl
 
@@ -84,16 +94,23 @@ use_dynamic_bsz=True
 actor_ppo_max_token_len=$((max_prompt_length + max_response_length))
 infer_ppo_max_token_len=$((max_prompt_length + max_response_length))
 offload=True
-gen_tp=1
+gen_tp=2
 fsdp_size=-1
 
+test_freq=2
+save_freq=40
+
 # actor_rollout_ref.model.use_shm=True \
+# actor_rollout_ref.model.lora_init=pissa \
 # actor_rollout_ref.model.lora_rank=32 \
 # actor_rollout_ref.model.lora_alpha=32 \
 # actor_rollout_ref.model.target_modules=all-linear \
 # actor_rollout_ref.rollout.layered_summon=False \
 
-LOG_FILE="./logs/${exp_name}.log"
+LOG_DIR="./logs"
+mkdir -p "${LOG_DIR}"
+
+LOG_FILE="${LOG_DIR}/${exp_name}.log"
 
 HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
     actor_rollout_ref.actor.strategy=${strategy} \
@@ -147,6 +164,7 @@ HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
     actor_rollout_ref.actor.loss_agg_mode=${loss_agg_mode} \
     actor_rollout_ref.actor.ulysses_sequence_parallel_size=${sp_size} \
     actor_rollout_ref.rollout.name=vllm \
+    actor_rollout_ref.rollout.sync_init_lora=${sync_init_lora} \
     actor_rollout_ref.rollout.gpu_memory_utilization=0.4 \
     actor_rollout_ref.rollout.tensor_model_parallel_size=${gen_tp} \
     actor_rollout_ref.rollout.enable_chunked_prefill=True \
@@ -171,16 +189,16 @@ HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
     trainer.logger=['console','wandb'] \
     trainer.project_name="${project_name}" \
     trainer.experiment_name="${exp_name}" \
-    trainer.n_gpus_per_node=$NGPUS_PER_NODE \
+    trainer.n_gpus_per_node=${NGPUS_PER_NODE} \
     trainer.nnodes="${NNODES}" \
     trainer.val_before_train=${val_before_train} \
-    trainer.test_freq=5 \
-    trainer.save_freq=20 \
+    trainer.test_freq=${test_freq} \
+    trainer.save_freq=${save_freq} \
     trainer.total_epochs=999999999999 \
     trainer.total_training_steps=${total_training_steps} \
     trainer.default_local_dir="${CKPTS_DIR}" \
     trainer.resume_mode=disable \
-    trainer.log_val_generations=10 2>&1 | tee -a "$LOG_FILE"
+    trainer.log_val_generations=1 2>&1 | tee -a "$LOG_FILE"
 
 exit ${PIPESTATUS[0]}
 

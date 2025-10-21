@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Zhizhou: These variables subject to change
-learning_rate=${learning_rate:-1e-5}
+learning_rate=${learning_rate:-5e-5}
 MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-0.6B"}
 # MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-4B-Base"}
 # MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-8B-Base"}
@@ -10,10 +10,10 @@ MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-0.6B"}
 # "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"
 
 echo "learning_rate: ${learning_rate}"
-echo "MODEL_PATH: ${MODEL_PATH}"overwrite_base_sync_done
+echo "MODEL_PATH: ${MODEL_PATH}"
 # Zhizhou: End 
 
-export CUDA_VISIBLE_DEVICES=1,3
+# export CUDA_VISIBLE_DEVICES=2,3
 
 ray_temp_dir="/ssd1/zhizhou/workspace/ray_temp"
 mkdir -p "${ray_temp_dir}"
@@ -23,10 +23,10 @@ export TMPDIR="${ray_temp_dir}"
 model_basename=$(basename ${MODEL_PATH})
 
 # Zhizhou: as long as this does not contain dummy. It will load both base and lora. 
-sync_init_lora=True
+sync_init_lora=False
 
 project_name='DAPO-Qwen3-val-init-debug'
-exp_name="DAPO-${model_basename}-exp-lr${learning_rate}-sync_init_lora${sync_init_lora}-vita3-doublecheck"
+exp_name="DAPO-${model_basename}-lora-lr${learning_rate}-sync_init_lora${sync_init_lora}"
 
 adv_estimator=grpo
 
@@ -39,7 +39,7 @@ clip_ratio_low=0.2
 clip_ratio_high=0.28
 
 max_prompt_length=512
-max_response_length=$((1024 * 1))
+max_response_length=$((1024 * 3))
 enable_overlong_buffer=True
 overlong_buffer_len=$((1024 * 1))
 overlong_penalty_factor=1.0
@@ -60,7 +60,7 @@ NNODES=1
 NGPUS_PER_NODE=2
 new_seed=42
 strategy=fsdp2
-total_training_steps=120
+total_training_steps=100
 
 # BASE_DIR=/ssd2/zhizhou/workspace/verl
 
@@ -97,7 +97,11 @@ offload=True
 gen_tp=2
 fsdp_size=-1
 
+test_freq=2
+save_freq=40
+
 # actor_rollout_ref.model.use_shm=True \
+# actor_rollout_ref.model.lora_init=pissa \
 # actor_rollout_ref.model.lora_rank=32 \
 # actor_rollout_ref.model.lora_alpha=32 \
 # actor_rollout_ref.model.target_modules=all-linear \
@@ -108,7 +112,7 @@ mkdir -p "${LOG_DIR}"
 
 LOG_FILE="${LOG_DIR}/${exp_name}.log"
 
-VERL_LOGGING_LEVEL=INFO VERL_DEBUG_PRINT_ROLLOUT=1 HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
+HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
     actor_rollout_ref.actor.strategy=${strategy} \
     actor_rollout_ref.ref.strategy=${strategy} \
     critic.strategy=${strategy} \
@@ -123,7 +127,6 @@ VERL_LOGGING_LEVEL=INFO VERL_DEBUG_PRINT_ROLLOUT=1 HYDRA_FULL_ERROR=1 python3 -m
     data.gen_batch_size=${gen_prompt_bsz} \
     data.train_batch_size=${train_prompt_bsz} \
     actor_rollout_ref.model.use_shm=True \
-    actor_rollout_ref.model.lora_init=pissa \
     actor_rollout_ref.model.lora_rank=32 \
     actor_rollout_ref.model.lora_alpha=32 \
     actor_rollout_ref.model.target_modules=all-linear \
@@ -185,11 +188,11 @@ VERL_LOGGING_LEVEL=INFO VERL_DEBUG_PRINT_ROLLOUT=1 HYDRA_FULL_ERROR=1 python3 -m
     trainer.logger=['console','wandb'] \
     trainer.project_name="${project_name}" \
     trainer.experiment_name="${exp_name}" \
-    trainer.n_gpus_per_node=2 \
+    trainer.n_gpus_per_node=${NGPUS_PER_NODE} \
     trainer.nnodes="${NNODES}" \
     trainer.val_before_train=${val_before_train} \
-    trainer.test_freq=1 \
-    trainer.save_freq=20 \
+    trainer.test_freq=${test_freq} \
+    trainer.save_freq=${save_freq} \
     trainer.total_epochs=999999999999 \
     trainer.total_training_steps=${total_training_steps} \
     trainer.default_local_dir="${CKPTS_DIR}" \
