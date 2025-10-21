@@ -167,6 +167,9 @@ class RolloutConfig(BaseConfig):
     enable_prefix_caching: bool = True
 
     load_format: str = "dummy"
+    
+    # Zhizhou: add this to determin if update initial lora weights to vllm at the first rollout
+    sync_init_lora: bool = False
 
     layered_summon: bool = False
 

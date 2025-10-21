@@ -2,22 +2,31 @@
 
 # Zhizhou: These variables subject to change
 learning_rate=${learning_rate:-1e-5}
-# MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-0.6B"}
+MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-0.6B"}
 # MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-4B-Base"}
 # MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-8B-Base"}
-MODEL_PATH=${MODEL_PATH:-"deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"}
+# MODEL_PATH=${MODEL_PATH:-"deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"}
 
 # "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"
 
 echo "learning_rate: ${learning_rate}"
-echo "MODEL_PATH: ${MODEL_PATH}"
+echo "MODEL_PATH: ${MODEL_PATH}"overwrite_base_sync_done
 # Zhizhou: End 
+
+export CUDA_VISIBLE_DEVICES=1,3
+
+ray_temp_dir="/ssd1/zhizhou/workspace/ray_temp"
+mkdir -p "${ray_temp_dir}"
+export TMPDIR="${ray_temp_dir}"
 
 
 model_basename=$(basename ${MODEL_PATH})
 
-project_name='DAPO-Qwen3-szz'
-exp_name="DAPO-${model_basename}-pissa-lr${learning_rate}"
+# Zhizhou: as long as this does not contain dummy. It will load both base and lora. 
+sync_init_lora=True
+
+project_name='DAPO-Qwen3-val-init-debug'
+exp_name="DAPO-${model_basename}-exp-lr${learning_rate}-sync_init_lora${sync_init_lora}-vita3-doublecheck"
 
 adv_estimator=grpo
 
@@ -59,19 +68,19 @@ total_training_steps=120
 RAY_DATA_HOME=${RAY_DATA_HOME:-"${HOME}/verl"}
 CKPTS_DIR=${CKPTS_DIR:-"./ckpts/${project_name}/${exp_name}"}
 
-# # GSM8K dataset
-# TRAIN_FILE=./data/gsm8k/train.parquet
-# TEST_FILE=./data/gsm8k/test.parquet
+# GSM8K dataset
+TRAIN_FILE=./data/gsm8k/train.parquet
+TEST_FILE=./data/gsm8k/test.parquet
 
-# math dataset
-TRAIN_FILE=${TRAIN_FILE:-"./data/math/train.parquet"}
-TEST_FILE=${TEST_FILE:-"./data/math/test.parquet"}
+# # math dataset
+# TRAIN_FILE=${TRAIN_FILE:-"./data/math/train.parquet"}
+# TEST_FILE=${TEST_FILE:-"./data/math/test.parquet"}
 
 # # Hanqing dataset
 # TRAIN_FILE=${TRAIN_FILE:-"./data/deepmath/train.parquet"}
 # TEST_FILE="['./data/amc23/test.parquet', './data/aime25/test.parquet']"
 
-val_before_train=False
+val_before_train=True
 val_n=4
 # Algorithm
 temperature=1.0
@@ -151,6 +160,7 @@ VERL_LOGGING_LEVEL=INFO VERL_DEBUG_PRINT_ROLLOUT=1 HYDRA_FULL_ERROR=1 python3 -m
     actor_rollout_ref.actor.loss_agg_mode=${loss_agg_mode} \
     actor_rollout_ref.actor.ulysses_sequence_parallel_size=${sp_size} \
     actor_rollout_ref.rollout.name=vllm \
+    actor_rollout_ref.rollout.sync_init_lora=${sync_init_lora} \
     actor_rollout_ref.rollout.gpu_memory_utilization=0.4 \
     actor_rollout_ref.rollout.tensor_model_parallel_size=${gen_tp} \
     actor_rollout_ref.rollout.enable_chunked_prefill=True \

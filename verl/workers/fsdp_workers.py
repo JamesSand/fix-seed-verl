@@ -930,7 +930,11 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
             )
 
         # used for LoRA
+        
+        # NOTE(Zhizhou): I need to test here. To see if it will be ok to set it True when we use pissa
         self.base_sync_done: bool = "dummy" not in self.config.rollout.load_format
+        
+
         self.layered_summon = self.config.rollout.get("layered_summon", False)
 
         # 5. switch to trainer mode
@@ -951,6 +955,7 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
         log_gpu_memory_usage("After load_fsdp_model_to_gpu", logger=logger)
 
         peft_config = None
+        initial_lora_params = None
         peft_model = getattr(self.actor_module_fsdp, "_fsdp_wrapped_module", self.actor_module_fsdp)
         if hasattr(peft_model, "peft_config"):  # LoRA
             peft_config = peft_model.peft_config.get("default", None)
@@ -961,13 +966,31 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
                 base_sync_done=self.base_sync_done,
             )
             if not self.base_sync_done:
+                # NOTE(Zhizhou): This branch only be called when the first rollout.
+                # So the params should be the base model params
                 params = {replace_lora_wrapper(k, peft_config): v for k, v in params.items()}
+                # NOTE(Zhizhou) init lora: Collect LoRA adapters as well so vLLM can register them immediately.
+                if self.config.rollout.sync_init_lora:
+                    print("=" * 50)
+                    print("sync init lora adapters")
+                    print("=" * 50)
+                    initial_lora_params = collect_lora_params(
+                        module=self.actor_module_fsdp,
+                        layered_summon=self.config.rollout.get("layered_summon", False),
+                        base_sync_done=True,
+                    )
         else:
             params = self.actor_module_fsdp.state_dict()
 
         params = convert_weight_keys(
             params, getattr(self.actor_module_fsdp, "_fsdp_wrapped_module", self.actor_module_fsdp)
         )
+        
+        # NOTE(Zhizhou) init lora: Not sure if we need to add this?
+        if initial_lora_params is not None:
+            initial_lora_params = convert_weight_keys(
+                initial_lora_params, getattr(self.actor_module_fsdp, "_fsdp_wrapped_module", self.actor_module_fsdp)
+            )
 
         # NOTE(hanqing): this is one feature to avoid lora bug
         # Special handling for LoRA with sleep_level=2:
@@ -1014,6 +1037,14 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
             del base_model_params, per_tensor_base_params
 
         await self.rollout.update_weights(per_tensor_param, peft_config=peft_config, base_sync_done=self.base_sync_done)
+        
+        # NOTE(Zhizhou) init lora : I add this if we need to update initial lora params for the first rollout in pissa
+        if initial_lora_params is not None:
+            await self.rollout.update_weights(
+                initial_lora_params.items(), peft_config=peft_config, base_sync_done=True
+            )
+            del initial_lora_params
+            
         log_gpu_memory_usage("After update_weights", logger=logger)
         del params, per_tensor_param
         aggressive_empty_cache(force_sync=True)
