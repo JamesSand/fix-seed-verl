@@ -71,7 +71,8 @@ lora_target_modules="all-linear"
 total_training_steps=521
 save_freq=40
 test_freq=20
-lr=5e-5
+lr=1e-5
+use_eager_inference=True
 
 overlong_policy="raw_add"
 
@@ -79,7 +80,7 @@ if [ "$lora_r" -gt "0" ]; then
   exp_name="${exp_name}-lora${lora_r}-${lora_init}"
 fi
 
-exp_name="${exp_name}-${overlong_policy}-lr${lr}-128-n"
+exp_name="${exp_name}-${overlong_policy}-lr${lr}-128-eag${use_eager_inference}"
 
 RAY_DATA_HOME=${RAY_DATA_HOME:-"${HOME}/verl"}
 MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-4B-Base"}
@@ -195,10 +196,10 @@ HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
   trainer.default_local_dir=${CKPTS_DIR} \
   trainer.resume_mode=auto \
   actor_rollout_ref.model.use_shm=True \
+  actor_rollout_ref.rollout.enforce_eager=${use_eager_inference} \
   actor_rollout_ref.rollout.load_format=safetensors \
   actor_rollout_ref.rollout.layered_summon=True \
   trainer.log_val_generations=10
 
-# actor_rollout_ref.rollout.enforce_eager=True \
 # actor_rollout_ref.rollout.load_format=safetensors \
 # actor_rollout_ref.rollout.layered_summon=True \

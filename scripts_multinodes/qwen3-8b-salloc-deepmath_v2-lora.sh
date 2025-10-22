@@ -210,7 +210,7 @@ lora_target_modules="all-linear"
 total_training_steps=521
 save_freq=40
 test_freq=20
-lr=5e-5
+lr=1e-5
 
 # overlong_policy="raw_add" ["raw_add", "clamp_floor", "correct_only"]
 overlong_policy="raw_add"

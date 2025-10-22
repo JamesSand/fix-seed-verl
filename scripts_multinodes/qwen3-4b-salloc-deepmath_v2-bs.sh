@@ -71,7 +71,7 @@ lora_target_modules="all-linear"
 total_training_steps=521
 save_freq=40
 test_freq=20
-lr=2e-6
+lr=1e-6
 
 overlong_policy="raw_add"
 

@@ -1,6 +1,6 @@
-jobA=qwen3-4b-salloc-deepmath_v2-lora
+jobA=qwen3-4b-salloc-deepmath_v2-lora-1e-5-eager
 LOG=logs/${jobA}_%j_%N.out
-srun -N1 -n1 -c192 -w h100-sr-p5en48xlarge-1 --gres=gpu:8 \
+srun -N1 -n1 -c192 -w h100-ai-p5en48xlarge-26 --gres=gpu:8 \
   --job-name $jobA \
   --output="$LOG" \
   --error="$LOG" \
