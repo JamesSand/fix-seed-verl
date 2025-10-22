@@ -136,7 +136,6 @@ RAY_DATA_HOME=${RAY_DATA_HOME:-"${HOME}/verl"}
 MODEL_PATH=${MODEL_PATH:-"deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"}
 CKPTS_DIR=${CKPTS_DIR:-"./ckpts/${project_name}/${exp_name}"}
 
-
 CKPTS_DIR=${CKPTS_DIR:-"./ckpts/${project_name}/${exp_name}"}
 TRAIN_FILE=${TRAIN_FILE:-"./data/math_rl_48k/train.parquet"}
 TEST_FILE="['./data/benchmarks/aime24.parquet', './data/benchmarks/amc23_modified.parquet']"
