@@ -103,3 +103,6 @@ if __name__ == "__main__":
         makedirs(hdfs_dir)
 
         copy(src=local_save_dir, dst=hdfs_dir)
+        
+    print(f"train dataset size: {len(train_dataset)}")
+    print(f"test dataset size: {len(test_dataset)}")

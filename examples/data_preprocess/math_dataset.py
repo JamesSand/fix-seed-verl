@@ -33,6 +33,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--local_dir", default=None)
     parser.add_argument("--hdfs_dir", default=None)
+    parser.add_argument("--test_dataset_end", default=None)
     parser.add_argument("--local_dataset_path", default=None, help="The local path to the raw dataset, if it exists.")
     parser.add_argument(
         "--local_save_dir", default="data/math", help="The save directory for the preprocessed dataset."
@@ -92,7 +93,14 @@ if __name__ == "__main__":
     hdfs_dir = args.hdfs_dir
 
     train_dataset.to_parquet(os.path.join(local_dir, "train.parquet"))
-    test_dataset.to_parquet(os.path.join(local_dir, "test.parquet"))
+    
+    test_dataset_path = os.path.join(local_dir, "test.parquet")
+    
+    if args.test_dataset_end is not None:
+        test_dataset = test_dataset.select(range(int(args.test_dataset_end)))
+        test_dataset_path = os.path.join(local_dir, f"test_{args.test_dataset_end}.parquet")
+    
+    test_dataset.to_parquet(test_dataset_path)
     # Save one example as JSON for reference
     example = train_dataset[0]
     with open(os.path.join(local_dir, "train_example.json"), "w") as f:
@@ -104,3 +112,6 @@ if __name__ == "__main__":
         makedirs(hdfs_dir)
 
         copy(src=local_dir, dst=hdfs_dir)
+        
+    print(f"train dataset size: {len(train_dataset)}")
+    print(f"test dataset size: {len(test_dataset)}")
