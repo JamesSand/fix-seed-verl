@@ -972,23 +972,23 @@ def compute_policy_loss_vanilla(
     
     # assert rollout_is_weights is not None, "rollout_is_weights should be provided for IS weighting."
     
-    assert rollout_is_weights is not None
+    # assert rollout_is_weights is not None
 
-    # print first few elements (flattened) safely (detach -> cpu -> list)
-    def _first_n(tensor: torch.Tensor, n: int = 8):
-        t = tensor.detach().cpu().reshape(-1)
-        n = min(n, t.numel())
-        return t[:n].tolist()
+    # # print first few elements (flattened) safely (detach -> cpu -> list)
+    # def _first_n(tensor: torch.Tensor, n: int = 8):
+    #     t = tensor.detach().cpu().reshape(-1)
+    #     n = min(n, t.numel())
+    #     return t[:n].tolist()
 
-    n_print = 8
-    print(f"pg_losses BEFORE IS weighting shape={tuple(pg_losses.shape)} first{n_print}=", _first_n(pg_losses, n_print))
-    print(f"rollout_is_weights shape={tuple(rollout_is_weights.shape)} first{n_print}=", _first_n(rollout_is_weights, n_print))
+    # n_print = 8
+    # print(f"pg_losses BEFORE IS weighting shape={tuple(pg_losses.shape)} first{n_print}=", _first_n(pg_losses, n_print))
+    # print(f"rollout_is_weights shape={tuple(rollout_is_weights.shape)} first{n_print}=", _first_n(rollout_is_weights, n_print))
 
     # Apply rollout importance sampling weights if provided
     if rollout_is_weights is not None:
         pg_losses = pg_losses * rollout_is_weights
 
-    print(f"pg_losses AFTER IS weighting shape={tuple(pg_losses.shape)} first{n_print}=", _first_n(pg_losses, n_print))
+    # print(f"pg_losses AFTER IS weighting shape={tuple(pg_losses.shape)} first{n_print}=", _first_n(pg_losses, n_print))
     
     pg_loss = agg_loss(loss_mat=pg_losses, loss_mask=response_mask, loss_agg_mode=loss_agg_mode)
 
