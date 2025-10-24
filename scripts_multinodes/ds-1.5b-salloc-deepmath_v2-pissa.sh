@@ -66,13 +66,13 @@ lora_r=64
 lora_alpha=64
 lora_init="pissa" # "lora"
 lora_target_modules="all-linear"
-use_eager_inference=True
+use_eager_inference=False
 
 # args
 total_training_steps=521
 save_freq=40
 test_freq=20
-lr=5e-5 # 1e-5, 5e-5, 1e-4
+lr=1e-4 # 1e-5, 5e-5, 1e-4
 
 overlong_policy="raw_add"
 

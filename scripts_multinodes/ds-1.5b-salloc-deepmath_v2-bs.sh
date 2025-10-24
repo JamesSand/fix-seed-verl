@@ -65,7 +65,7 @@ apply_mask_steps=0
 lora_r=0
 lora_alpha=32
 lora_target_modules="all-linear"
-use_eager_inference=True
+use_eager_inference=False
 
 # args
 total_training_steps=521

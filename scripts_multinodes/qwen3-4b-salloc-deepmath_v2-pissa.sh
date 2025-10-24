@@ -21,6 +21,31 @@ sleep 3
 # 3) Force driver to connect to THIS head only
 export RAY_ADDRESS="127.0.0.1:${PORT}"
 
+
+# ==============================================================================
+# Rollout Importance Sampling Configuration
+# ==============================================================================
+
+# Main control: Upper threshold for IS weights (null = disabled, float = enabled)
+rollout_is_threshold=2.0
+
+# Whether to apply IS weights to policy loss
+# true = apply weights to loss, false = compute metrics only
+rollout_is=true
+
+# Lower threshold (null = auto-reciprocal, i.e., 1/upper = 0.5)
+rollout_is_threshold_lower=null
+
+# Aggregation level: token | sequence | geometric (experimental)
+rollout_is_level=token
+
+# Bounding mode: truncate (cap upper) | mask (zero outside bounds)
+rollout_is_mode=truncate
+
+# Catastrophic outlier veto threshold
+rollout_is_veto_threshold=1e-4
+# ==============================================================================
+
 #### === your DAPO run (driver on head; CPU-only; address=auto) ===
 project_name='DAPO-Q3-Lora'
 exp_name='DAPO-Q3-Lora-4b-base'
@@ -66,7 +91,7 @@ lora_r=32
 lora_alpha=32
 lora_init="pissa" # "lora"
 lora_target_modules="all-linear"
-use_eager_inference=True
+use_eager_inference=False
 
 # args
 total_training_steps=521
@@ -80,7 +105,7 @@ if [ "$lora_r" -gt "0" ]; then
   exp_name="${exp_name}-lora${lora_r}-${lora_init}"
 fi
 
-exp_name="${exp_name}-${overlong_policy}-lr${lr}-128-eg${use_eager_inference}"
+exp_name="${exp_name}-${overlong_policy}-lr${lr}-128-eg${use_eager_inference}-tis"
 
 RAY_DATA_HOME=${RAY_DATA_HOME:-"${HOME}/verl"}
 MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-4B-Base"}
@@ -118,6 +143,13 @@ HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
   actor_rollout_ref.model.lora_alpha=${lora_alpha} \
   actor_rollout_ref.model.target_modules=all-linear \
   +actor_rollout_ref.model.lora_init=${lora_init} \
+  actor_rollout_ref.rollout.calculate_log_probs=True \
+  algorithm.rollout_is_threshold=${rollout_is_threshold} \
+  algorithm.rollout_is_threshold_lower=${rollout_is_threshold_lower} \
+  algorithm.rollout_is=${rollout_is} \
+  algorithm.rollout_is_level=${rollout_is_level} \
+  algorithm.rollout_is_mode=${rollout_is_mode} \
+  algorithm.rollout_is_veto_threshold=${rollout_is_veto_threshold} \
   critic.strategy=${strategy} \
   reward_model.strategy=${strategy} \
   data.train_files="${TRAIN_FILE}" \
