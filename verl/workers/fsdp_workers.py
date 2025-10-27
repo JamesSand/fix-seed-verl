@@ -968,7 +968,10 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
             if not self.base_sync_done:
                 # NOTE(Zhizhou): This branch only be called when the first rollout.
                 # So the params should be the base model params
-                params = {replace_lora_wrapper(k, peft_config): v for k, v in params.items()}
+                
+                is_llama = "Llama" in self.config.model.path
+
+                params = {replace_lora_wrapper(k, peft_config, is_llama=is_llama): v for k, v in params.items()}
                 # NOTE(Zhizhou) init lora: Collect LoRA adapters as well so vLLM can register them immediately.
                 if self.config.rollout.sync_init_lora:
                     print("=" * 50)
@@ -1003,7 +1006,10 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
                 layered_summon=self.layered_summon,
                 base_sync_done=False,
             )
-            base_model_params = {replace_lora_wrapper(k, peft_config): v for k, v in base_model_params.items()}
+            
+            is_llama = "Llama" in self.config.model.path
+
+            base_model_params = {replace_lora_wrapper(k, peft_config, is_llama=is_llama): v for k, v in base_model_params.items()}
             base_model_params = convert_weight_keys(
                 base_model_params, getattr(self.actor_module_fsdp, "_fsdp_wrapped_module", self.actor_module_fsdp)
             )

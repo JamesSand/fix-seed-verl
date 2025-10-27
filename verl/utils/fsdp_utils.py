@@ -666,8 +666,9 @@ def collect_lora_params(module: FSDP, layered_summon: bool, base_sync_done: bool
             model = model.to(orig_dev)
     return lora_params
 
-
-def replace_lora_wrapper(k, peft_config):
+# NOTE(Zhizhou): I add is_llama parameter to fixed the llama issue in verl
+# https://github.com/volcengine/verl/issues/2160#issuecomment-3005248810 
+def replace_lora_wrapper(k, peft_config, is_llama=False):
     """Replace LoRA parameter keys with base layer equivalents.
 
     Transforms LoRA parameter names to their corresponding base layer
@@ -680,6 +681,11 @@ def replace_lora_wrapper(k, peft_config):
         str: Transformed parameter key for base layer.
     """
     stacked_params = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+    # NOTE(Zhizhou): I add is_llama parameter to fixed the llama issue in verl
+    # https://github.com/volcengine/verl/issues/2160#issuecomment-3005248810 
+    if is_llama:
+        stacked_params = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj", "embed_tokens"]
+        
     if k.endswith(".weight"):
         module_k = k[: -len(".weight")]
         if check_exclude_modules(peft_config, module_k):

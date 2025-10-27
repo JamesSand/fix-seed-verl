@@ -45,9 +45,13 @@ def default_compute_score(
 
         res = gsm8k.compute_score(solution_str, ground_truth)
     elif data_source in ["lighteval/MATH", "DigitalLearningGmbH/MATH-lighteval", "HuggingFaceH4/MATH-500"]:
-        from . import math_reward
+        
+        from . import math_dapo
+        res = math_dapo.compute_score(solution_str, ground_truth, is_longcot=False, is_use_math_verify=True)
+        
+        # from . import math_reward
 
-        res = math_reward.compute_score(solution_str, ground_truth)
+        # res = math_reward.compute_score(solution_str, ground_truth)
         # [Optional] Math-Verify Integration
         # For enhanced accuracy, consider utilizing Math-Verify (https://github.com/huggingface/Math-Verify).
         # Note: Math-Verify needs to be manually installed via pip: `pip install math-verify`.
@@ -55,6 +59,7 @@ def default_compute_score(
 
         # from . import math_verify
         # res = math_verify.compute_score(solution_str, ground_truth)
+        
     elif data_source in ["math_dapo", "math", "math_dapo_reasoning"] or data_source.startswith("aime"):
         from . import math_dapo
 
@@ -64,6 +69,8 @@ def default_compute_score(
             "test-math-aime24",
             "test-math-amc23",
             "test-math-aime25",
+            "test-math-math500",
+            "test-math-gsm8k",
         ]:
         from . import math_dapo
         res = math_dapo.compute_score(solution_str, ground_truth, is_longcot=False, is_use_math_verify=True)
