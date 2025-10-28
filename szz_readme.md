@@ -1,6 +1,10 @@
 
 Llama 的实验
 
+这些实验都是 2 GPU 的
+
+A6000 200 步要接近 24hour
+
 Step 1: prepare data
 
 ```bash
