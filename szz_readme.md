@@ -23,6 +23,9 @@ bash recipe/dapo/szz_llama_full_lr3e-6.sh
 
 bash recipe/dapo/szz_llama_full_lr5e-6.sh
 
+# if we have time, we can run lr 1e-5
+bash recipe/dapo/szz_llama_full_lr1e-5.sh
+
 # lora
 bash recipe/dapo/szz_llama_lora64_lr_1e-4.sh
 
