@@ -14,11 +14,11 @@ echo "learning_rate: ${learning_rate}"
 echo "MODEL_PATH: ${MODEL_PATH}"
 # Zhizhou: End 
 
-# Start: Zhizhou: append on vita3
-export CUDA_VISIBLE_DEVICES=0,1
-pid=1018947
-tail --pid=$pid -f /dev/null
-# End: Zhizhou: append on vita3
+# # Start: Zhizhou: append on vita3
+# export CUDA_VISIBLE_DEVICES=0,1
+# pid=1018947
+# tail --pid=$pid -f /dev/null
+# # End: Zhizhou: append on vita3
 
 
 

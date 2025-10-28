@@ -8,11 +8,11 @@ MODEL_PATH=${MODEL_PATH:-"unsloth/Llama-3.2-3B-Instruct"}
 # MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-8B-Base"}
 # MODEL_PATH=${MODEL_PATH:-"deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"}
 
-# Start: Zhizhou: append on vita3
-export CUDA_VISIBLE_DEVICES=2,3
-pid=1998390
-tail --pid=$pid -f /dev/null
-# End: Zhizhou: append on vita3
+# # Start: Zhizhou: append on vita3
+# export CUDA_VISIBLE_DEVICES=2,3
+# pid=1998390
+# tail --pid=$pid -f /dev/null
+# # End: Zhizhou: append on vita3
 
 # "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"
 
