@@ -90,7 +90,7 @@ NNODES=1
 NGPUS_PER_NODE=2
 new_seed=42
 strategy=fsdp2
-total_training_steps=100
+total_training_steps=205
 
 # BASE_DIR=/ssd2/zhizhou/workspace/verl
 
