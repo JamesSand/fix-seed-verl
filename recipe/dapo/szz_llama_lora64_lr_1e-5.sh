@@ -14,6 +14,12 @@ echo "learning_rate: ${learning_rate}"
 echo "MODEL_PATH: ${MODEL_PATH}"
 # Zhizhou: End 
 
+# Start: Zhizhou: append on vita5
+export CUDA_VISIBLE_DEVICES=0,1
+pid=1095060
+tail --pid=$pid -f /dev/null
+# End: Zhizhou: append on vita5
+
 # ==============================================================================
 # Rollout Importance Sampling Configuration
 # ==============================================================================
@@ -90,7 +96,7 @@ NNODES=1
 NGPUS_PER_NODE=2
 new_seed=42
 strategy=fsdp2
-total_training_steps=100
+total_training_steps=105
 
 # BASE_DIR=/ssd2/zhizhou/workspace/verl
 
