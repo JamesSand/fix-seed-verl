@@ -2,6 +2,11 @@
 # Run from the submit node while inside your salloc shell.
 set -euo pipefail
 
+# === Parse input args (defaults) ===
+lora_r=${1:-8}         # default 32 if not given
+lora_alpha=${2:-8}     # default 32 if not given
+lr=${3:-1e-5}           # default 1e-4 if not given
+
 ##construct a ray cluster first
 
 # 0) Env
@@ -62,17 +67,17 @@ mask_mode=std
 apply_mask_steps=0
 
 # lora finetune, follow thinking machine
-lora_r=64
-lora_alpha=64
+# lora_r=32
+# lora_alpha=32
 lora_init="pissa" # "lora"
 lora_target_modules="all-linear"
 use_eager_inference=False
 
 # args
-total_training_steps=521
+total_training_steps=321
 save_freq=40
 test_freq=20
-lr=1e-4 # 1e-5, 5e-5, 1e-4
+# lr=1e-4 # 1e-5, 5e-5, 1e-4
 
 overlong_policy="raw_add"
 
