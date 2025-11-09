@@ -20,63 +20,52 @@
 #   --layer 15 --part q_proj \
 #   --r 512 
 
-# ORPO
-# base: mistralai/Mistral-7B-v0.1
-# after: kaist-ai/mistral-orpo-beta
-echo "Running ORPO analysis..."
-python svd_compare.py \
-  --base mistralai/Mistral-7B-v0.1 \
-  --after kaist-ai/mistral-orpo-beta \
-  --layer 15 --part q_proj \
-  --r 512
-
-# KTO
-# base: princeton-nlp/Llama-3-Base-8B-SFT
-# after: princeton-nlp/Llama-3-Base-8B-SFT-KTO
-echo "Running KTO analysis..."
-python svd_compare.py \
-  --base princeton-nlp/Llama-3-Base-8B-SFT \
-  --after princeton-nlp/Llama-3-Base-8B-SFT-KTO \
-  --layer 15 --part q_proj \
-  --r 512
-
-# SimPO
-# base: unsloth/llama-3-8b-Instruct
-# after: princeton-nlp/Llama-3-Instruct-8B-SimPO
-echo "Running SimPO analysis..."
-python svd_compare.py \
-  --base unsloth/llama-3-8b-Instruct \
-  --after princeton-nlp/Llama-3-Instruct-8B-SimPO \
-  --layer 15 --part q_proj \
-  --r 512
-
-# Prime
-# base: PRIME-RL/Eurus-2-7B-SFT
-# after: PRIME-RL/Eurus-2-7B-PRIME
-echo "Running Prime analysis..."
-python svd_compare.py \
-  --base PRIME-RL/Eurus-2-7B-SFT \
-  --after PRIME-RL/Eurus-2-7B-PRIME \
-  --layer 15 --part q_proj \
-  --r 512
-
-
-# --------------------------------- Tool Use RL Analysis ---------------------------------
-
-# # Tool RL on Math problems
-# # base model: Qwen/Qwen2.5-Math-1.5B
-# # after model: GAIR/ToRL-1.5B 
-# echo "Running Tool RL Math analysis..."
+# # ORPO
+# # base: mistralai/Mistral-7B-v0.1
+# # after: kaist-ai/mistral-orpo-beta
+# echo "Running ORPO analysis..."
 # python svd_compare.py \
-#   --base Qwen/Qwen2.5-Math-1.5B \
-#   --after GAIR/ToRL-1.5B \
+#   --base mistralai/Mistral-7B-v0.1 \
+#   --after kaist-ai/mistral-orpo-beta \
 #   --layer 15 --part q_proj \
 #   --r 512
 
-# # Tool RL in math problem
-# # base: Qwen/Qwen2.5-Math-7B
-# # after: GAIR/ToRL-7B
-# echo "Running Tool RL Math analysis (7B)..."
+# # KTO
+# # base: princeton-nlp/Llama-3-Base-8B-SFT
+# # after: princeton-nlp/Llama-3-Base-8B-SFT-KTO
+# echo "Running KTO analysis..."
+# python svd_compare.py \
+#   --base princeton-nlp/Llama-3-Base-8B-SFT \
+#   --after princeton-nlp/Llama-3-Base-8B-SFT-KTO \
+#   --layer 15 --part q_proj \
+#   --r 512
+
+# # SimPO
+# # base: unsloth/llama-3-8b-Instruct
+# # after: princeton-nlp/Llama-3-Instruct-8B-SimPO
+# echo "Running SimPO analysis..."
+# python svd_compare.py \
+#   --base unsloth/llama-3-8b-Instruct \
+#   --after princeton-nlp/Llama-3-Instruct-8B-SimPO \
+#   --layer 15 --part q_proj \
+#   --r 512
+
+# # Prime
+# # base: PRIME-RL/Eurus-2-7B-SFT
+# # after: PRIME-RL/Eurus-2-7B-PRIME
+# echo "Running Prime analysis..."
+# python svd_compare.py \
+#   --base PRIME-RL/Eurus-2-7B-SFT \
+#   --after PRIME-RL/Eurus-2-7B-PRIME \
+#   --layer 15 --part q_proj \
+#   --r 512
+
+
+# # --------------------------------- Tool Use RL Analysis ---------------------------------
+
+# # base:Qwen/Qwen2.5-Math-7B 
+# # after:GAIR/ToRL-7B  
+# echo "Running ToRL 7B analysis..."
 # python svd_compare.py \
 #   --base Qwen/Qwen2.5-Math-7B \
 #   --after GAIR/ToRL-7B \
@@ -84,23 +73,97 @@ python svd_compare.py \
 #   --r 512
 
 
-# # Tool RL on search problem (PPO)
-# # base model: Qwen/Qwen2.5-3B 
-# # after model1: PeterJinGo/SearchR1-nq_hotpotqa_train-qwen2.5-3b-em-ppo 
-# echo "Running Tool RL Search analysis (PPO)..."
+# # base: Qwen/Qwen2.5-7B
+# # after: VerlTool/search_r1_qa_em-qwen_qwen2.5-7b-grpo-n16-b512-64-t1.0-lr1e-6_global_step_100 
+# echo "Running Search GRPO (step 100) analysis..."
 # python svd_compare.py \
-#   --base Qwen/Qwen2.5-3B \
-#   --after PeterJinGo/SearchR1-nq_hotpotqa_train-qwen2.5-3b-em-ppo \
+#   --base Qwen/Qwen2.5-7B \
+#   --after VerlTool/search_r1_qa_em-qwen_qwen2.5-7b-grpo-n16-b512-64-t1.0-lr1e-6_global_step_100 \
 #   --layer 15 --part q_proj \
 #   --r 512
 
 
-# # Tool RL on search problem (GRPO)
-# # base model: Qwen/Qwen2.5-3B 
-# # after model2: PeterJinGo/SearchR1-nq_hotpotqa_train-qwen2.5-3b-em-grpo
-# echo "Running Tool RL Search analysis (GRPO)..."
+# # base: Qwen/Qwen2.5-7B  
+# # after: VerlTool/search_r1_qa_em-qwen_qwen2.5-7b-grpo-n16-b512-64-t1.0-lr1e-6-dapo_global_step_140 
+# echo "Running Search GRPO DAPO (step 140) analysis..."
 # python svd_compare.py \
-#   --base Qwen/Qwen2.5-3B \
-#   --after PeterJinGo/SearchR1-nq_hotpotqa_train-qwen2.5-3b-em-grpo \
+#   --base Qwen/Qwen2.5-7B \
+#   --after VerlTool/search_r1_qa_em-qwen_qwen2.5-7b-grpo-n16-b512-64-t1.0-lr1e-6-dapo_global_step_140 \
 #   --layer 15 --part q_proj \
 #   --r 512
+
+
+# # base: Qwen2.5-Coder-7B-Instruct 
+# # after:VerlTool/sqlcoder-qwen2.5-coder-7b-instruct-grpo-n5-b256-t0.6-lr1e-6_global_step_60 
+# echo "Running SQLCoder analysis (MLP down_proj)..."
+# python svd_compare.py \
+#   --base Qwen/Qwen2.5-Coder-7B-Instruct \
+#   --after VerlTool/sqlcoder-qwen2.5-coder-7b-instruct-grpo-n5-b256-t0.6-lr1e-6_global_step_60 \
+#   --layer 15 --part down_proj --module mlp \
+#   --r 512
+
+
+# # base: Qwen/Qwen3-8B 
+# # after: VerlTool/SWE-Qwen3-8B-VT-grpo-n32-b256-t1.0-lr2e-6 
+# echo "Running SWE-Qwen3 analysis..."
+# python svd_compare.py \
+#   --base Qwen/Qwen3-8B \
+#   --after VerlTool/SWE-Qwen3-8B-VT-grpo-n32-b256-t1.0-lr2e-6 \
+#   --layer 15 --part down_proj --module mlp \
+#   --r 512
+
+# # base: Qwen/Qwen3-8B
+# # after: VerlTool/deepsearch-qwen_qwen3-8b-grpo-n16-b128-t1.0-lr1e-6-new_global_step_70
+# echo "Running DeepSearch analysis..."
+# python svd_compare.py \
+#   --base Qwen/Qwen3-8B \
+#   --after VerlTool/deepsearch-qwen_qwen3-8b-grpo-n16-b128-t1.0-lr1e-6-new_global_step_70 \
+#   --layer 15 --part down_proj --module mlp \
+#   --r 512
+
+
+# sanity check
+# base: Qwen/Qwen3-8B-Base
+# after: Kwai-Klear/Klear-Reasoner-8B-SFT
+echo "Running Klear Reasoner analysis..."
+python svd_compare.py \
+  --base Qwen/Qwen3-8B-Base \
+  --after Kwai-Klear/Klear-Reasoner-8B-SFT \
+  --layer 15 --part down_proj --module mlp \
+  --r 512
+
+# # base: Qwen2.5-VL-7B-Instruct 
+# # after: VerlTool/pixel_reasoner-7b-grpo-n8-b128-t1.0-lr1e-6-complex-reward-new_global_step_50
+# echo "Running Pixel Reasoner analysis (MLP down_proj)..."
+# python svd_compare.py \
+#   --base Qwen/Qwen2.5-VL-7B-Instruct \
+#   --after VerlTool/pixel_reasoner-7b-grpo-n8-b128-t1.0-lr1e-6-complex-reward-new_global_step_50 \
+#   --layer 15 --part down_proj --module mlp \
+#   --r 512 
+
+
+# # -------------------------------- Agentic RL Analysis ---------------------------------
+
+
+# # Agentic RL - WebShop
+# # base: Qwen/Qwen2.5-7B-Instruct
+# # after: langfeng01/GiGPO-Qwen2.5-7B-Instruct-WebShop
+# echo "Running GiGPO WebShop analysis..."
+# python svd_compare.py \
+#   --base Qwen/Qwen2.5-7B-Instruct \
+#   --after langfeng01/GiGPO-Qwen2.5-7B-Instruct-WebShop \
+#   --layer 15 --part q_proj \
+#   --r 512
+
+# # Agentic RL - ALFWorld
+# # base: Qwen/Qwen2.5-7B-Instruct
+# # after: langfeng01/GiGPO-Qwen2.5-7B-Instruct-ALFWorld
+# echo "Running GiGPO ALFWorld analysis..."
+# python svd_compare.py \
+#   --base Qwen/Qwen2.5-7B-Instruct \
+#   --after langfeng01/GiGPO-Qwen2.5-7B-Instruct-ALFWorld \
+#   --layer 15 --part q_proj \
+#   --r 512
+
+
+

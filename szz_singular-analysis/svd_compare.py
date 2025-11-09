@@ -294,6 +294,9 @@ def main():
     parser.add_argument("--layer", type=int, default=15)
     parser.add_argument("--part", type=str, default="q_proj",
                         help="q_proj | k_proj | v_proj | o_proj | up_proj | gate_proj | down_proj")
+    parser.add_argument("--module", type=str, default="attn",
+                        choices=["attn", "mlp"],
+                        help="Whether to analyze attention (self_attn) or MLP module")
     parser.add_argument("--dtype", type=str, default="float32",
                         choices=["float16", "bfloat16", "float32"])
     parser.add_argument("--r", type=int, default=64,
@@ -324,6 +327,7 @@ def main():
     print(f"Base model: {args.base}")
     print(f"After model: {args.after}")
     print(f"Layer: {args.layer}")
+    print(f"Module: {args.module}")
     print(f"Part: {args.part}")
     print(f"Dtype: {args.dtype}")
     print(f"Subspace dimension r: {args.r}")
@@ -334,7 +338,11 @@ def main():
     dtype_map = {"float16": torch.float16, "bfloat16": torch.bfloat16, "float32": torch.float32}
     dtype = dtype_map[args.dtype]
 
-    key_hint = f"model.layers.{args.layer}.self_attn.{args.part}.weight"
+    # Construct key hint based on module type
+    if args.module == "attn":
+        key_hint = f"model.layers.{args.layer}.self_attn.{args.part}.weight"
+    else:  # mlp
+        key_hint = f"model.layers.{args.layer}.mlp.{args.part}.weight"
 
     # load base
     base_key, base_shard = resolve_weight_key(args.base, key_hint)
@@ -366,7 +374,7 @@ def main():
     print(f"\nSpectral norm shift (σ1_after - σ1_base): {(S_a[0]-S_b[0]).item():.6g}")
 
     # save singular value plots
-    title_key = f"\n{args.base} vs {args.after}\n{base_key}"
+    title_key = f"\nBase: {args.base}\nAfter: {args.after}\n{base_key}"
     filename_prefix = args.prefix if args.prefix else f"layer{args.layer}_{args.part}"
     out_prefix = os.path.join(args.outdir, filename_prefix)
     save_plot_svals(S_b, S_a, out_prefix, title_key)

@@ -20,6 +20,9 @@ pip install matplotlib
 ### Models that I have tried
 
 ```
+
+
+
 RL method: ORPO
 Base model: mistralai/Mistral-7B-v0.1
 After RL model: kaist-ai/mistral-orpo-beta
@@ -35,6 +38,8 @@ After RL model: princeton-nlp/Llama-3-Instruct-8B-SimPO
 RL method: PRIME
 Base model: PRIME-RL/Eurus-2-7B-SFT
 After RL model: PRIME-RL/Eurus-2-7B-PRIME
+
+
 
 RL method: Tool RL (Math, 1.5B)
 Base model: Qwen/Qwen2.5-Math-1.5B
