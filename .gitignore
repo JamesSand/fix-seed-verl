@@ -3,6 +3,7 @@
 szz_utils/
 data/
 ckpt_fsdp_merged/
+szz_singular-analysis/svd_results
 
 # hanqing's own
 
