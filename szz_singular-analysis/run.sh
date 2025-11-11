@@ -73,6 +73,26 @@
 #   --r 512
 
 
+# # base: Qwen/Qwen2.5-7B-Instruct
+# # after: VerlTool/search_r1_qa_em-qwen_qwen2.5-7b-grpo-n16-b512-64-t1.0-lr1e-6_global_step_100 
+# echo "Running Search GRPO (step 100) analysis..."
+# python svd_compare.py \
+#   --base Qwen/Qwen2.5-7B-Instruct \
+#   --after VerlTool/search_r1_qa_em-qwen_qwen2.5-7b-grpo-n16-b512-64-t1.0-lr1e-6_global_step_100 \
+#   --layer 15 --part q_proj \
+#   --r 512
+
+
+# # base: Qwen/Qwen2.5-7B-Instruct 
+# # after: VerlTool/search_r1_qa_em-qwen_qwen2.5-7b-grpo-n16-b512-64-t1.0-lr1e-6-dapo_global_step_140 
+# echo "Running Search GRPO DAPO (step 140) analysis..."
+# python svd_compare.py \
+#   --base Qwen/Qwen2.5-7B-Instruct \
+#   --after VerlTool/search_r1_qa_em-qwen_qwen2.5-7b-grpo-n16-b512-64-t1.0-lr1e-6-dapo_global_step_140 \
+#   --layer 15 --part q_proj \
+#   --r 512
+
+
 # # base: Qwen/Qwen2.5-7B
 # # after: VerlTool/search_r1_qa_em-qwen_qwen2.5-7b-grpo-n16-b512-64-t1.0-lr1e-6_global_step_100 
 # echo "Running Search GRPO (step 100) analysis..."
@@ -121,8 +141,20 @@
 #   --layer 15 --part down_proj --module mlp \
 #   --r 512
 
+# # AgentFlow
+# # before: Qwen/Qwen2.5-7B
+# # after: AgentFlow/agentflow-planner-7b
+# echo "Running AgentFlow analysis..."
+# python svd_compare.py \
+#   --base Qwen/Qwen2.5-7B \
+#   --after AgentFlow/agentflow-planner-7b \
+#   --layer 15 --part down_proj --module mlp \
+#   --r 512
 
-# sanity check
+
+
+
+# SFT model
 # base: Qwen/Qwen3-8B-Base
 # after: Kwai-Klear/Klear-Reasoner-8B-SFT
 echo "Running Klear Reasoner analysis..."
@@ -131,6 +163,16 @@ python svd_compare.py \
   --after Kwai-Klear/Klear-Reasoner-8B-SFT \
   --layer 15 --part down_proj --module mlp \
   --r 512
+
+# # RL model
+# # base: Kwai-Klear/Klear-Reasoner-8B-SFT
+# # after: Kwai-Klear/Klear-Reasoner-8B
+# echo "Running Klear Reasoner RL analysis..."
+# python svd_compare.py \
+#   --base Kwai-Klear/Klear-Reasoner-8B-SFT \
+#   --after Kwai-Klear/Klear-Reasoner-8B \
+#   --layer 15 --part down_proj --module mlp \
+#   --r 512
 
 # # base: Qwen2.5-VL-7B-Instruct 
 # # after: VerlTool/pixel_reasoner-7b-grpo-n8-b128-t1.0-lr1e-6-complex-reward-new_global_step_50

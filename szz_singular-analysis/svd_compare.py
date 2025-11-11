@@ -363,6 +363,21 @@ def main():
     # summaries
     summarize_svals("BASE", S_b, print_topn=args.print_topn)
     summarize_svals("AFTER", S_a, print_topn=args.print_topn)
+    
+    # Save singular values to text file
+    filename_prefix = args.prefix if args.prefix else f"layer{args.layer}_{args.part}"
+    out_prefix = os.path.join(args.outdir, filename_prefix)
+    
+    k = min(len(S_b), len(S_a))
+    s_base_np = S_b[:k].cpu().numpy()
+    s_after_np = S_a[:k].cpu().numpy()
+    idx = np.arange(1, k + 1, dtype=np.int32)
+    
+    sval_path = f"{out_prefix}_singular_values.txt"
+    sval_data = np.column_stack((idx, s_base_np, s_after_np))
+    np.savetxt(sval_path, sval_data, fmt=["%d", "%.10e", "%.10e"],
+               header="index base_sval after_sval", comments="")
+    print(f"\nSaved singular values to: {sval_path}")
 
     k = min(len(S_b), len(S_a))
     delta = (S_a[:k] - S_b[:k])
@@ -375,8 +390,6 @@ def main():
 
     # save singular value plots
     title_key = f"\nBase: {args.base}\nAfter: {args.after}\n{base_key}"
-    filename_prefix = args.prefix if args.prefix else f"layer{args.layer}_{args.part}"
-    out_prefix = os.path.join(args.outdir, filename_prefix)
     save_plot_svals(S_b, S_a, out_prefix, title_key)
 
     # principal angles of top-r subspaces
@@ -406,6 +419,15 @@ def main():
     # save angle plots
     save_plot_angles(angles_left, out_prefix, title_key, which="left_U")
     save_plot_angles(angles_right, out_prefix, title_key, which="right_V")
+    
+    deg_left = torch.rad2deg(angles_left).cpu().numpy()
+    deg_right = torch.rad2deg(angles_right).cpu().numpy()
+    idx = np.arange(1, deg_left.size + 1, dtype=np.int32)
+    angle_path = f"{out_prefix}_principal_angles_deg.txt"
+    data = np.column_stack((idx, deg_left, deg_right))
+    np.savetxt(angle_path, data, fmt=["%d", "%.6f", "%.6f"],
+               header="index left_deg right_deg", comments="")
+    
 
     print(f"\nSaved figures with prefix: {out_prefix}_*.png")
     print(f"Log saved to: {log_file}")
