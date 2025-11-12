@@ -116,7 +116,7 @@ TEST_FILE=${TEST_FILE:-["./data/gsm8k/test.parquet","./data/math500/test.parquet
 # TRAIN_FILE=${TRAIN_FILE:-"./data/deepmath/train.parquet"}
 # TEST_FILE="['./data/amc23/test.parquet', './data/aime25/test.parquet']"
 
-val_before_train=True
+val_before_train=False
 val_n=4
 # Algorithm
 temperature=1.0
@@ -193,6 +193,7 @@ HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
     actor_rollout_ref.ref.log_prob_max_token_len_per_gpu=${infer_ppo_max_token_len} \
     actor_rollout_ref.rollout.log_prob_max_token_len_per_gpu=${infer_ppo_max_token_len} \
     actor_rollout_ref.model.path="${MODEL_PATH}" \
+    +actor_rollout_ref.model.override_config.attn_implementation=eager \
     actor_rollout_ref.model.enable_gradient_checkpointing=True \
     actor_rollout_ref.actor.optim.lr=${learning_rate} \
     actor_rollout_ref.actor.optim.lr_warmup_steps=10 \
@@ -248,7 +249,6 @@ HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
     trainer.log_val_generations=1 2>&1 | tee -a "$LOG_FILE"
 
 exit ${PIPESTATUS[0]}
-
 
 
 

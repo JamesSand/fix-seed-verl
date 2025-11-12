@@ -39,7 +39,7 @@ rollout_is_veto_threshold=1e-4
 
 # export CUDA_VISIBLE_DEVICES=2,3
 
-ray_temp_dir="/ssd1/zhizhou/workspace/ray_temp"
+ray_temp_dir="/ssd2/zhizhou/workspace/ray_temp"
 mkdir -p "${ray_temp_dir}"
 export TMPDIR="${ray_temp_dir}"
 
