@@ -55,7 +55,7 @@ lora_rank=64
 lora_alpha=$lora_rank
 
 project_name='DAPO-Qwen3-val-init-debug'
-exp_name="DAPO-${model_basename}-full-lr${learning_rate}"
+exp_name="AAA-Zhizhou-debug"
 
 
 adv_estimator=grpo
@@ -218,6 +218,19 @@ HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
     actor_rollout_ref.rollout.val_kwargs.do_sample=True \
     actor_rollout_ref.rollout.val_kwargs.n=${val_n} \
     actor_rollout_ref.ref.fsdp_config.param_offload=${offload} \
+    actor_rollout_ref.rollout.dtype=float32 \
+    +actor_rollout_ref.actor.fsdp_config.mixed_precision.param_dtype=fp32 \
+    +actor_rollout_ref.actor.fsdp_config.mixed_precision.reduce_dtype=fp32 \
+    +actor_rollout_ref.actor.fsdp_config.mixed_precision.buffer_dtype=fp32 \
+    +actor_rollout_ref.ref.fsdp_config.mixed_precision.param_dtype=fp32 \
+    +actor_rollout_ref.ref.fsdp_config.mixed_precision.reduce_dtype=fp32 \
+    +actor_rollout_ref.ref.fsdp_config.mixed_precision.buffer_dtype=fp32 \
+    +critic.model.fsdp_config.mixed_precision.param_dtype=fp32 \
+    +critic.model.fsdp_config.mixed_precision.reduce_dtype=fp32 \
+    +critic.model.fsdp_config.mixed_precision.buffer_dtype=fp32 \
+    +reward_model.model.fsdp_config.mixed_precision.param_dtype=fp32 \
+    +reward_model.model.fsdp_config.mixed_precision.reduce_dtype=fp32 \
+    +reward_model.model.fsdp_config.mixed_precision.buffer_dtype=fp32 \
     actor_rollout_ref.ref.ulysses_sequence_parallel_size=${sp_size} \
     actor_rollout_ref.actor.fsdp_config.fsdp_size=-1 \
     reward_model.reward_manager=dapo \
@@ -241,7 +254,6 @@ HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
     trainer.log_val_generations=1 2>&1 | tee -a "$LOG_FILE"
 
 exit ${PIPESTATUS[0]}
-
 
 
 

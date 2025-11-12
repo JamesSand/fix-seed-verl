@@ -753,6 +753,18 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
             param_dtype = torch.bfloat16
             reduce_dtype = torch.float32
             buffer_dtype = torch.float32
+            
+            
+        # print("=" * 50)
+        # print("Zhizhou debugging info: ")
+        # print(f"param_dtype: {param_dtype}")
+        # print(f"reduce_dtype: {reduce_dtype}")
+        # print(f"buffer_dtype: {buffer_dtype}")
+        # print("=" * 50)
+
+        # assert param_dtype == torch.float32
+        # assert reduce_dtype == torch.float32
+        # assert buffer_dtype == torch.float32
 
         mixed_precision = MixedPrecision(param_dtype=param_dtype, reduce_dtype=reduce_dtype, buffer_dtype=buffer_dtype)
 
