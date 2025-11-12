@@ -2,8 +2,8 @@
 
 # Zhizhou: These variables subject to change
 learning_rate=${learning_rate:-1e-5}
-MODEL_PATH=${MODEL_PATH:-"unsloth/Llama-3.2-3B-Instruct"}
-# MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-0.6B-Base"}
+# MODEL_PATH=${MODEL_PATH:-"unsloth/Llama-3.2-3B-Instruct"}
+MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-0.6B-Base"}
 # MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-4B-Base"}
 # MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-8B-Base"}
 # MODEL_PATH=${MODEL_PATH:-"deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"}
@@ -115,7 +115,7 @@ TEST_FILE=${TEST_FILE:-["./data/gsm8k/test.parquet","./data/math500/test.parquet
 # TRAIN_FILE=${TRAIN_FILE:-"./data/deepmath/train.parquet"}
 # TEST_FILE="['./data/amc23/test.parquet', './data/aime25/test.parquet']"
 
-val_before_train=True
+val_before_train=False
 val_n=4
 # Algorithm
 temperature=1.0
@@ -218,19 +218,12 @@ HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
     actor_rollout_ref.rollout.val_kwargs.do_sample=True \
     actor_rollout_ref.rollout.val_kwargs.n=${val_n} \
     actor_rollout_ref.ref.fsdp_config.param_offload=${offload} \
-    actor_rollout_ref.rollout.dtype=float32 \
     +actor_rollout_ref.actor.fsdp_config.mixed_precision.param_dtype=fp32 \
     +actor_rollout_ref.actor.fsdp_config.mixed_precision.reduce_dtype=fp32 \
     +actor_rollout_ref.actor.fsdp_config.mixed_precision.buffer_dtype=fp32 \
     +actor_rollout_ref.ref.fsdp_config.mixed_precision.param_dtype=fp32 \
     +actor_rollout_ref.ref.fsdp_config.mixed_precision.reduce_dtype=fp32 \
     +actor_rollout_ref.ref.fsdp_config.mixed_precision.buffer_dtype=fp32 \
-    +critic.model.fsdp_config.mixed_precision.param_dtype=fp32 \
-    +critic.model.fsdp_config.mixed_precision.reduce_dtype=fp32 \
-    +critic.model.fsdp_config.mixed_precision.buffer_dtype=fp32 \
-    +reward_model.model.fsdp_config.mixed_precision.param_dtype=fp32 \
-    +reward_model.model.fsdp_config.mixed_precision.reduce_dtype=fp32 \
-    +reward_model.model.fsdp_config.mixed_precision.buffer_dtype=fp32 \
     actor_rollout_ref.ref.ulysses_sequence_parallel_size=${sp_size} \
     actor_rollout_ref.actor.fsdp_config.fsdp_size=-1 \
     reward_model.reward_manager=dapo \
