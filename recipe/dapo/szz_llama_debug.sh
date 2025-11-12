@@ -1,14 +1,9 @@
 #!/usr/bin/env bash
 
-########### prepare dataset start ##############
-# python examples/data_preprocess/test_gsm8k.py
-# python examples/data_preprocess/test_math500.py
-########### prepare dataset end ################
-
 # Zhizhou: These variables subject to change
 learning_rate=${learning_rate:-1e-5}
-# MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-0.6B-Base"}
 MODEL_PATH=${MODEL_PATH:-"unsloth/Llama-3.2-3B-Instruct"}
+# MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-0.6B-Base"}
 # MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-4B-Base"}
 # MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-8B-Base"}
 # MODEL_PATH=${MODEL_PATH:-"deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"}
@@ -55,8 +50,12 @@ model_basename=$(basename ${MODEL_PATH})
 # Zhizhou: as long as this does not contain dummy. It will load both base and lora. 
 sync_init_lora=True
 
+# lora, we set lora rank and lora alpha to the same
+lora_rank=64
+lora_alpha=$lora_rank
+
 project_name='DAPO-Qwen3-val-init-debug'
-exp_name="DAPO-llama-debug"
+exp_name="DAPO-${model_basename}-full-lr${learning_rate}"
 
 
 adv_estimator=grpo
@@ -79,7 +78,7 @@ overlong_policy="raw_add"
 
 loss_agg_mode="token-mean"
 
-enable_filter_groups=False
+enable_filter_groups=True
 filter_groups_metric=acc
 max_num_gen_batches=5
 train_prompt_bsz=32
@@ -91,29 +90,33 @@ NNODES=1
 NGPUS_PER_NODE=2
 new_seed=42
 strategy=fsdp2
-total_training_steps=100
+total_training_steps=205
 
 # BASE_DIR=/ssd2/zhizhou/workspace/verl
 
 # Paths
-RAY_DATA_HOME=${RAY_DATA_HOME:-"${HOME}/verl"}
+RAY_DATA_HOME=${RAY_DATA_HOME:-"${HOME}/verl"} # Zhizhou: Never called.
 CKPTS_DIR=${CKPTS_DIR:-"./ckpts/${project_name}/${exp_name}"}
 
 # # GSM8K dataset
 # TRAIN_FILE=./data/gsm8k/train.parquet
 # TEST_FILE=./data/gsm8k/test.parquet
 
-# math dataset
+# # math dataset
+# TRAIN_FILE=${TRAIN_FILE:-"./data/math/train.parquet"}
+# TEST_FILE=${TEST_FILE:-"./data/math/test.parquet"}
+# # TEST_FILE=${TEST_FILE:-"./data/math/test_500.parquet"} 
+
+# train with math, test with gsm8k and math500
 TRAIN_FILE=${TRAIN_FILE:-"./data/math/train.parquet"}
-TEST_FILE=${TEST_FILE:-"./data/math/test.parquet"}
-# TEST_FILE=${TEST_FILE:-"./data/math/test_500.parquet"} 
+TEST_FILE=${TEST_FILE:-["./data/gsm8k/test.parquet","./data/math500/test.parquet"]}
 
 # # Hanqing dataset
 # TRAIN_FILE=${TRAIN_FILE:-"./data/deepmath/train.parquet"}
 # TEST_FILE="['./data/amc23/test.parquet', './data/aime25/test.parquet']"
 
-val_before_train=False
-val_n=1
+val_before_train=True
+val_n=4
 # Algorithm
 temperature=1.0
 top_p=1.0
@@ -131,6 +134,8 @@ fsdp_size=-1
 
 test_freq=5
 save_freq=40
+
+
 
 # actor_rollout_ref.model.use_shm=True \
 # actor_rollout_ref.model.lora_init=pissa \
@@ -159,9 +164,6 @@ HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
     data.gen_batch_size=${gen_prompt_bsz} \
     data.train_batch_size=${train_prompt_bsz} \
     actor_rollout_ref.model.use_shm=True \
-    actor_rollout_ref.model.lora_rank=32 \
-    actor_rollout_ref.model.lora_alpha=32 \
-    actor_rollout_ref.model.target_modules=all-linear \
     actor_rollout_ref.rollout.layered_summon=False \
     actor_rollout_ref.rollout.n=${n_resp_per_prompt} \
     actor_rollout_ref.rollout.calculate_log_probs=True \
@@ -239,7 +241,6 @@ HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
     trainer.log_val_generations=1 2>&1 | tee -a "$LOG_FILE"
 
 exit ${PIPESTATUS[0]}
-
 
 
 
