@@ -2,11 +2,11 @@
 
 # Zhizhou: These variables subject to change
 learning_rate=${learning_rate:-1e-5}
-MODEL_PATH=${MODEL_PATH:-"unsloth/Llama-3.2-3B-Instruct"}
+# MODEL_PATH=${MODEL_PATH:-"unsloth/Llama-3.2-3B-Instruct"}
 # MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-0.6B-Base"}
 # MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-4B-Base"}
 # MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-8B-Base"}
-# MODEL_PATH=${MODEL_PATH:-"deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"}
+MODEL_PATH=${MODEL_PATH:-"deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"}
 
 # "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"
 
@@ -54,8 +54,9 @@ sync_init_lora=True
 lora_rank=64
 lora_alpha=$lora_rank
 
-project_name='DAPO-Qwen3-val-init-debug'
-exp_name="AAA-Zhizhou-debug"
+project_name='DAPO-FP32-Train'
+# exp_name="AAA-Zhizhou-debug"
+exp_name="DAPO-${model_basename}-full-lr${learning_rate}"
 
 
 adv_estimator=grpo
@@ -69,7 +70,7 @@ clip_ratio_low=0.2
 clip_ratio_high=0.28
 
 max_prompt_length=512
-max_response_length=$((1024 * 3))
+max_response_length=$((1024 * 6))
 enable_overlong_buffer=True
 overlong_buffer_len=$((1024 * 1))
 overlong_penalty_factor=1.0
@@ -80,7 +81,7 @@ loss_agg_mode="token-mean"
 
 enable_filter_groups=True
 filter_groups_metric=acc
-max_num_gen_batches=5
+max_num_gen_batches=4
 train_prompt_bsz=32
 gen_prompt_bsz=$((train_prompt_bsz * 2))
 n_resp_per_prompt=8
@@ -115,7 +116,7 @@ TEST_FILE=${TEST_FILE:-["./data/gsm8k/test.parquet","./data/math500/test.parquet
 # TRAIN_FILE=${TRAIN_FILE:-"./data/deepmath/train.parquet"}
 # TEST_FILE="['./data/amc23/test.parquet', './data/aime25/test.parquet']"
 
-val_before_train=False
+val_before_train=True
 val_n=4
 # Algorithm
 temperature=1.0
@@ -133,7 +134,7 @@ gen_tp=1
 fsdp_size=-1
 
 test_freq=5
-save_freq=40
+save_freq=20
 
 
 
