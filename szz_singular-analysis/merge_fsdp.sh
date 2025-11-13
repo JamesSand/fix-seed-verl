@@ -1,0 +1,9 @@
+
+local_dir="/ssd2/zhizhou/workspace/Lucky_RL/ckpts/DAPO-FP32-Train/DAPO-Llama-3.2-3B-Instruct-full-lr1e-6/global_step_200/actor"
+target_dir="/ssd2/zhizhou/workspace/Lucky_RL/fsdp_merged/llama-step200-fp32"
+
+python -m verl.model_merger merge \
+    --backend fsdp \
+    --local_dir $local_dir \
+    --target_dir $target_dir
+

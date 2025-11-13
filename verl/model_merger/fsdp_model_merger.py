@@ -165,8 +165,13 @@ class FSDPModelMerger(BaseModelMerger):
             for model_state_shard in model_state_dict_lst:
                 # add tensor shard in order of rank to state_dict[key]
                 tensor = model_state_shard.pop(key)
+                
+                # breakpoint()
+                
                 if isinstance(tensor, DTensor):
-                    state_dict[key].append(tensor._local_tensor.bfloat16())
+                    # state_dict[key].append(tensor._local_tensor.bfloat16())
+                    
+                    state_dict[key].append(tensor._local_tensor)
 
                     placements = tuple(tensor.placements)
                     # replicated placement at dp dimension can be discarded
@@ -178,7 +183,8 @@ class FSDPModelMerger(BaseModelMerger):
                     else:
                         assert param_placements[key] == placements
                 else:
-                    state_dict[key].append(tensor.bfloat16())
+                    # state_dict[key].append(tensor.bfloat16())
+                    state_dict[key].append(tensor)
 
         del model_state_dict_lst
 

@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 
+export NCCL_P2P_DISABLE=1
+
 # Zhizhou: These variables subject to change
-learning_rate=${learning_rate:-1e-5}
+learning_rate=${learning_rate:-1e-6}
 # MODEL_PATH=${MODEL_PATH:-"unsloth/Llama-3.2-3B-Instruct"}
 # MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-0.6B-Base"}
 # MODEL_PATH=${MODEL_PATH:-"Qwen/Qwen3-4B-Base"}

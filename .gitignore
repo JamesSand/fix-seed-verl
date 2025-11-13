@@ -5,6 +5,8 @@ data/
 ckpt_fsdp_merged/
 szz_singular-analysis/svd_results
 
+fsdp_merged
+
 # hanqing's own
 
 ckpts/

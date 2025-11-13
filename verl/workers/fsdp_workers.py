@@ -769,9 +769,9 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
         print(f"buffer_dtype: {buffer_dtype}")
         print("=" * 50)
 
-        assert param_dtype == torch.float32
-        assert reduce_dtype == torch.float32
-        assert buffer_dtype == torch.float32
+        # assert param_dtype == torch.float32
+        # assert reduce_dtype == torch.float32
+        # assert buffer_dtype == torch.float32
 
         mixed_precision = MixedPrecision(param_dtype=param_dtype, reduce_dtype=reduce_dtype, buffer_dtype=buffer_dtype)
 
