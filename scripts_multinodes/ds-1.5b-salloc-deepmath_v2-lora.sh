@@ -85,7 +85,7 @@ if [ "$lora_r" -gt "0" ]; then
   exp_name="${exp_name}-lora${lora_r}-${lora_init}"
 fi
 
-exp_name="${exp_name}-${overlong_policy}-lr${lr}-128-eg${use_eager_inference}"
+exp_name="${exp_name}-${overlong_policy}-lr${lr}-128-eg${use_eager_inference}-new"
 
 RAY_DATA_HOME=${RAY_DATA_HOME:-"${HOME}/verl"}
 MODEL_PATH=${MODEL_PATH:-"deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"}
@@ -196,7 +196,7 @@ HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
   trainer.test_freq=${test_freq} \
   trainer.save_freq=${save_freq} \
   trainer.val_before_train=${val_before_train} \
-  trainer.total_epochs=10 \
+  trainer.total_epochs=20 \
   trainer.total_training_steps=${total_training_steps} \
   trainer.default_local_dir=${CKPTS_DIR} \
   actor_rollout_ref.rollout.enforce_eager=${use_eager_inference} \

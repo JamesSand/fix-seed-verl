@@ -603,12 +603,22 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
         else:
             torch_dtype = PrecisionType.to_dtype(torch_dtype)
 
-        attn_impl = override_model_config.get("attn_implementation", "eager")
-        
-        assert attn_impl != "flash_attention_2", "flash_attention_2 is not supported in FSDP training now."
-
         # local_path, trust_remote_code=trust_remote_code, attn_implementation="flash_attention_2"
 
+        # Note(hanqing): new code
+        attn_impl = override_model_config.get("attn_implementation", "flash_attention_2")
+
+        # obtain the param_dtype from fsdp mixed precision config
+        mixed_precision_config = fsdp_config.get("mixed_precision", None)
+
+        param_dtype = mixed_precision_config.get("param_dtype", None) if mixed_precision_config is not None else None
+
+        # This is the key change: check for the string "fp32" OR the type torch.float32
+        assert attn_impl != "eager" or (param_dtype == "fp32"), (
+            f"Eager attention implementation requires fsdp_config.mixed_precision.param_dtype to be 'fp32' or torch.float32. "
+            f"Got {param_dtype} (type: {type(param_dtype)}) instead. "
+            "Please use a different attn_implementation (e.g., 'flash_attention_2') or set param_dtype to fp32 when using eager attention."
+        )
 
         # override model kwargs
         actor_model_config = AutoConfig.from_pretrained(

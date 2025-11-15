@@ -1,0 +1,9 @@
+lora_lr=5e-6
+bsz=32
+jobA=llama3.2-3b-salloc-math500-bs-${lora_lr}-bsz${bsz}
+LOG=logs/${jobA}_%j_%N.log
+srun -N1 -n1 -c192 -w h100-ai-p5en48xlarge-12 --gres=gpu:8 \
+  --job-name $jobA \
+  --output="$LOG" \
+  --error="$LOG" \
+  bash -lc "export EXP_NAME=${jobA}; export PORT=6379; bash ./scripts_multinodes/llama-3.2-3b-salloc-math500_v2-bs.sh ${lora_lr} ${bsz}" &
