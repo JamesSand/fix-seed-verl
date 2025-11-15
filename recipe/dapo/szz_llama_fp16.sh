@@ -56,7 +56,7 @@ lora_alpha=$lora_rank
 
 project_name='DAPO-FP32-Train'
 # exp_name="AAA-Zhizhou-debug"
-exp_name="DAPO-${model_basename}-full-lr${learning_rate}-bf16"
+exp_name="DAPO-${model_basename}-full-lr${learning_rate}-fp16"
 
 
 adv_estimator=grpo
