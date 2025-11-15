@@ -533,8 +533,8 @@ class DataParallelPPOActor(BasePPOActor):
                     else:
                         loss.backward()
                         
-                    # Zhizhou: debug fp16 training
-                    assert self.scaler is not None, "debug fp16 training"
+                    # # Zhizhou: debug fp16 training
+                    # assert self.scaler is not None, "debug fp16 training"
                         
                     # loss.backward()
 

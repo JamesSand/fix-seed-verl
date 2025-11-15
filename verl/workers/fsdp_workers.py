@@ -764,8 +764,8 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
             reduce_dtype = torch.float32
             buffer_dtype = torch.float32
             
-        # Zhizhou: debug fp16 training
-        assert param_dtype == torch.float16, "Only support fp16 training for Zhizhou!"
+        # # Zhizhou: debug fp16 training
+        # assert param_dtype == torch.float16, "Only support fp16 training for Zhizhou!"
             
         print("=" * 50)
         print("Zhizhou debugging info: ")
