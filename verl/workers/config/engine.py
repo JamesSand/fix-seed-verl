@@ -115,6 +115,8 @@ class FSDPEngineConfig(BaseConfig):
     entropy_checkpointing: bool = False
     forward_only: bool = False
     strategy: str = "fsdp"
+    dtype: str = "bfloat16" # ["bfloat16", "float16"]
 
     def __post_init__(self):
         assert self.strategy in ["fsdp", "fsdp2"], f"strategy {self.strategy} not supported"
+        assert self.dtype in ["bfloat16", "float16"], f"dtype {self.dtype} not supported"

@@ -757,10 +757,15 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
             reduce_dtype = PrecisionType.to_dtype(mixed_precision_config.get("reduce_dtype", "fp32"))
             buffer_dtype = PrecisionType.to_dtype(mixed_precision_config.get("buffer_dtype", "fp32"))
         else:
-            param_dtype = torch.bfloat16
+            # Zhizhou: for fp16 training
+            param_dtype = PrecisionType.to_dtype(fsdp_config.dtype)
+            
+            # param_dtype = torch.bfloat16
             reduce_dtype = torch.float32
             buffer_dtype = torch.float32
             
+        # Zhizhou: debug fp16 training
+        assert param_dtype == torch.float16, "Only support fp16 training for Zhizhou!"
             
         print("=" * 50)
         print("Zhizhou debugging info: ")
@@ -1670,7 +1675,10 @@ class CriticWorker(Worker, DistProfilerExtension):
             reduce_dtype = PrecisionType.to_dtype(mixed_precision_config.get("reduce_dtype", "fp32"))
             buffer_dtype = PrecisionType.to_dtype(mixed_precision_config.get("buffer_dtype", "fp32"))
         else:
-            param_dtype = torch.bfloat16
+            # Zhizhou: for fp16 training
+            param_dtype = PrecisionType.to_dtype(fsdp_config.dtype)
+            
+            # param_dtype = torch.bfloat16
             reduce_dtype = torch.float32
             buffer_dtype = torch.float32
 
