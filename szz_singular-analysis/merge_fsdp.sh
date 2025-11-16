@@ -15,5 +15,5 @@ python -m verl.model_merger merge \
     --backend fsdp \
     --local_dir $local_dir \
     --target_dir $target_dir \
-    --target_dtype fp16
+    --target_dtype fp16 # fp32, fp16, bf16
 
