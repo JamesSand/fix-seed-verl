@@ -63,6 +63,9 @@ def parse_args():
         "--target_dir", default="tmp", type=str, help="Directory to save the merged huggingface model"
     )
     merge_parser.add_argument(
+        "--target_dtype", default="bf16", type=str, choices=["fp32", "fp16", "bf16"], help="Target data type for the merged model"
+    )
+    merge_parser.add_argument(
         "--hf_upload_path", default=None, type=str, help="Hugging Face repository ID to upload the model"
     )
     merge_parser.add_argument(
@@ -105,6 +108,7 @@ class ModelMergerConfig:
     operation: str  # 'merge' or 'test'
     backend: str
     target_dir: Optional[str] = "tmp"
+    target_dtype: str = "bf16"
     hf_upload_path: Optional[str] = None
     private: bool = False
     test_hf_dir: Optional[str] = None
@@ -140,6 +144,7 @@ def generate_config_from_args(args: argparse.Namespace) -> ModelMergerConfig:
         config = ModelMergerConfig(
             **common_config_args,
             target_dir=args.target_dir,
+            target_dtype=args.target_dtype,
             hf_upload_path=args.hf_upload_path,
             private=args.private,
             test_hf_dir=None,
