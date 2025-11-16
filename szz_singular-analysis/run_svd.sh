@@ -151,18 +151,24 @@
 #   --layer 15 --part down_proj --module mlp \
 #   --r 512
 
-
-
-
-# SFT model
-# base: Qwen/Qwen3-8B-Base
-# after: Kwai-Klear/Klear-Reasoner-8B-SFT
-echo "Running Klear Reasoner analysis..."
+BASE_MODEL=unsloth/Llama-3.2-3B-Instruct
+AFTER_MODEL=JameSand/Llama-FP16-math-step200
 python svd_compare.py \
-  --base Qwen/Qwen3-8B-Base \
-  --after Kwai-Klear/Klear-Reasoner-8B-SFT \
+  --base $BASE_MODEL \
+  --after $AFTER_MODEL \
   --layer 15 --part down_proj --module mlp \
   --r 512
+
+
+# # SFT model
+# # base: Qwen/Qwen3-8B-Base
+# # after: Kwai-Klear/Klear-Reasoner-8B-SFT
+# echo "Running Klear Reasoner analysis..."
+# python svd_compare.py \
+#   --base Qwen/Qwen3-8B-Base \
+#   --after Kwai-Klear/Klear-Reasoner-8B-SFT \
+#   --layer 15 --part down_proj --module mlp \
+#   --r 512
 
 # # RL model
 # # base: Kwai-Klear/Klear-Reasoner-8B-SFT
