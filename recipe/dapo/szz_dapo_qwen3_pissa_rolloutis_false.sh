@@ -46,7 +46,7 @@ export TMPDIR="${ray_temp_dir}"
 
 model_basename=$(basename ${MODEL_PATH})
 
-# Zhizhou: as long as this does not contain dummy. It will load both base and lora. 
+# Zhizhou: as long as this does not contain dummy. It will push both base and lora weights to vllm server at the initialization stage.
 sync_init_lora=True
 
 project_name='DAPO-Qwen3-val-init-debug'
