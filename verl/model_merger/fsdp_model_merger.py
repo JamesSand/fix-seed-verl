@@ -172,15 +172,17 @@ class FSDPModelMerger(BaseModelMerger):
                 if isinstance(tensor, DTensor):
                     # state_dict[key].append(tensor._local_tensor.bfloat16())
                     
-                    # Zhizhou: Change this to support different model merger converter
-                    if target_dtype == "fp32":
-                        state_dict[key].append(tensor._local_tensor.float())
-                    elif target_dtype == "fp16":
-                        state_dict[key].append(tensor._local_tensor.half())
-                    elif target_dtype == "bf16":
-                        state_dict[key].append(tensor._local_tensor.bfloat16())
-                    else:
-                        raise ValueError(f"Unsupported target dtype: {target_dtype}")
+                    state_dict[key].append(tensor._local_tensor)
+                    
+                    # # Zhizhou: Change this to support different model merger converter
+                    # if target_dtype == "fp32":
+                    #     state_dict[key].append(tensor._local_tensor.float())
+                    # elif target_dtype == "fp16":
+                    #     state_dict[key].append(tensor._local_tensor.half())
+                    # elif target_dtype == "bf16":
+                    #     state_dict[key].append(tensor._local_tensor.bfloat16())
+                    # else:
+                    #     raise ValueError(f"Unsupported target dtype: {target_dtype}")
 
                     placements = tuple(tensor.placements)
                     # replicated placement at dp dimension can be discarded
@@ -193,15 +195,15 @@ class FSDPModelMerger(BaseModelMerger):
                         assert param_placements[key] == placements
                 else:
                     
-                    # ZHizhou: Change this to support different model merger converter
-                    if target_dtype == "fp32":
-                        state_dict[key].append(tensor.float())
-                    elif target_dtype == "fp16":
-                        state_dict[key].append(tensor.half())
-                    elif target_dtype == "bf16":
-                        state_dict[key].append(tensor.bfloat16())
-                    else:
-                        raise ValueError(f"Unsupported target dtype: {target_dtype}")
+                    # # ZHizhou: Change this to support different model merger converter
+                    # if target_dtype == "fp32":
+                    #     state_dict[key].append(tensor.float())
+                    # elif target_dtype == "fp16":
+                    #     state_dict[key].append(tensor.half())
+                    # elif target_dtype == "bf16":
+                    #     state_dict[key].append(tensor.bfloat16())
+                    # else:
+                    #     raise ValueError(f"Unsupported target dtype: {target_dtype}")
                     
                     # state_dict[key].append(tensor.bfloat16())
                     state_dict[key].append(tensor)

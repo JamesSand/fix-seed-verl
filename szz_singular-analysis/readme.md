@@ -1,4 +1,39 @@
 
+
+# model_name_0 = "Qwen/Qwen2.5-VL-3B-Instruct"
+model_name_0 = 'IffYuan/Embodied-R1-3B-Stage1'
+model_name_1 = "IffYuan/Embodied-R1-3B-v1"
+
+
+
+Two stage RL
+
+Stage1 and v1 for different tasks
+
+But have same sparsity ratio
+
+
+
+Stage1 vs base 
++
+v1 vs stage1
+=
+v1 vs base
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ### How to run the code and dir name explanation
 
 没有用什么特殊的环境，可能要装一个 matplotlib

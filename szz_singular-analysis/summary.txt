@@ -1,0 +1,55 @@
+fp32
+
+
+atol=1e-8, rtol=0
+  Sparsity (unchanged ratio): 0.001399 (0.1399%)
+  Unchanged elements: 13,201 / 9,437,184
+  Changed elements: 9,423,983
+
+atol=1e-9, rtol=0
+  Sparsity (unchanged ratio): 0.000171 (0.0171%)
+  Unchanged elements: 1,617 / 9,437,184
+  Changed elements: 9,435,567
+
+atol=1e-10, rtol=0
+  Sparsity (unchanged ratio): 0.000062 (0.0062%)
+  Unchanged elements: 589 / 9,437,184
+  Changed elements: 9,436,595
+
+fp16
+
+atol=1e-8, rtol=0
+  Sparsity (unchanged ratio): 0.384062 (38.4062%)
+  Unchanged elements: 3,624,467 / 9,437,184
+  Changed elements: 5,812,717
+
+atol=1e-9, rtol=0
+  Sparsity (unchanged ratio): 0.384062 (38.4062%)
+  Unchanged elements: 3,624,461 / 9,437,184
+  Changed elements: 5,812,723
+
+atol=1e-10, rtol=0
+  Sparsity (unchanged ratio): 0.384062 (38.4062%)
+  Unchanged elements: 3,624,461 / 9,437,184
+  Changed elements: 5
+
+bf16
+atol=1e-8, rtol=0
+  Sparsity (unchanged ratio): 0.838893 (83.8893%)
+  Unchanged elements: 7,916,786 / 9,437,184
+  Changed elements: 1,520,398
+
+atol=1e-9, rtol=0
+  Sparsity (unchanged ratio): 0.838892 (83.8892%)
+  Unchanged elements: 7,916,781 / 9,437,184
+  Changed elements: 1,520,403
+
+atol=1e-10, rtol=0
+  Sparsity (unchanged ratio): 0.838892 (83.8892%)
+  Unchanged elements: 7,916,781 / 9,437,184
+  Changed elements: 1,520,403
+
+
+
+
+

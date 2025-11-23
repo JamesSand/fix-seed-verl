@@ -278,8 +278,8 @@ def generate_output_dir(base_model: str, after_model: str, layer: int, part: str
     after_name = after_name.replace("-", "_")
     
     # Create directory name: base_vs_after_layerN_part_rR
-    # dir_name = f"{after_name}_vs_{base_name}_layer{layer}_{part}_r{r}"
-    dir_name = f"{after_name}_layer{layer}_{part}_r{r}"
+    dir_name = f"{after_name}_vs_{base_name}_layer{layer}_{part}_r{r}"
+    # dir_name = f"{after_name}_layer{layer}_{part}_r{r}"
     
     # Create under ./svd_results/ to keep organized
     output_dir = os.path.join("./svd_results", dir_name)

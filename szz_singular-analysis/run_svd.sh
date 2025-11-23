@@ -151,8 +151,48 @@
 #   --layer 15 --part down_proj --module mlp \
 #   --r 512
 
-BASE_MODEL=unsloth/Llama-3.2-3B-Instruct
-AFTER_MODEL=JameSand/Llama-FP16-math-step200
+# BASE_MODEL=unsloth/Llama-3.2-3B-Instruct
+# AFTER_MODEL=JameSand/Llama-FP16-math-step200
+# python svd_compare.py \
+#   --base $BASE_MODEL \
+#   --after $AFTER_MODEL \
+#   --layer 15 --part down_proj --module mlp \
+#   --r 512
+
+# BASE_MODEL=unsloth/Llama-3.2-3B-Instruct
+# AFTER_MODEL=JameSand/Llama-FP32-math-step200
+# python svd_compare.py \
+#   --base $BASE_MODEL \
+#   --after $AFTER_MODEL \
+#   --layer 15 --part down_proj --module mlp \
+#   --r 512
+
+# BASE_MODEL=unsloth/Llama-3.2-3B-Instruct
+# AFTER_MODEL=JameSand/Llama-BF16-math-step200
+# python svd_compare.py \
+#   --base $BASE_MODEL \
+#   --after $AFTER_MODEL \
+#   --layer 15 --part down_proj --module mlp \
+#   --r 512
+
+BASE_MODEL="Qwen/Qwen2.5-VL-3B-Instruct"
+AFTER_MODEL='IffYuan/Embodied-R1-3B-Stage1'
+python svd_compare.py \
+  --base $BASE_MODEL \
+  --after $AFTER_MODEL \
+  --layer 15 --part down_proj --module mlp \
+  --r 512
+
+BASE_MODEL="Qwen/Qwen2.5-VL-3B-Instruct"
+AFTER_MODEL="IffYuan/Embodied-R1-3B-v1"
+python svd_compare.py \
+  --base $BASE_MODEL \
+  --after $AFTER_MODEL \
+  --layer 15 --part down_proj --module mlp \
+  --r 512
+
+BASE_MODEL='IffYuan/Embodied-R1-3B-Stage1'
+AFTER_MODEL="IffYuan/Embodied-R1-3B-v1"
 python svd_compare.py \
   --base $BASE_MODEL \
   --after $AFTER_MODEL \

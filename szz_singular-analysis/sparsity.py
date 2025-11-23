@@ -77,7 +77,7 @@ def main():
     print("Loading after RL model...")
     model_after = AutoModelForCausalLM.from_pretrained(
         MODEL_AFTER_PATH,
-        torch_dtype=torch.float32,
+        torch_dtype=TORCH_DTYPE,
         device_map="cpu"
     )
 
@@ -96,14 +96,21 @@ def main():
     
     print(f"Before Model name : {MODEL_BEFORE_PATH}")
     print(f"After  Model name : {MODEL_AFTER_PATH}")
+    
+    # fp16: 5e-4
 
     thresholds = [
-        (0.0, 0.0, "Exact match (atol=0, rtol=0)"),
-        (1e-4, 0.0, "atol=1e-4, rtol=0"),
-        (1e-5, 0.0, "atol=1e-5, rtol=0"),
-        (1e-6, 0.0, "atol=1e-6, rtol=0"),
-        (1e-7, 0.0, "atol=1e-7, rtol=0"),
-        (1e-8, 0.0, "atol=1e-8, rtol=0"),
+        # (0.0, 0.0, "Exact match (atol=0, rtol=0)"),
+        # (1e-2, 0.0, "atol=1e-2, rtol=0"),
+        # (1e-3, 0.0, "atol=1e-3, rtol=0"),
+        # (1e-4, 0.0, "atol=1e-4, rtol=0"),
+        # (1e-5, 0.0, "atol=1e-5, rtol=0"),
+        # (1e-6, 0.0, "atol=1e-6, rtol=0"),
+        # (1e-7, 0.0, "atol=1e-7, rtol=0"),
+        # (1e-8, 0.0, "atol=1e-8, rtol=0"),
+        # (1e-9, 0.0, "atol=1e-9, rtol=0"),
+        # (1e-10, 0.0, "atol=1e-10, rtol=0"),
+        (0.0, 5e-4 , "atol=0, rtol=5e-4"),
     ]
 
     for atol, rtol, desc in thresholds:
