@@ -1,73 +1,42 @@
+# Fixed-Seed-Verl
 
-原本的 readme 被 backup 到了 [README_backup.md](./README_backup.md)
+## Prepare environment
 
-这是关于如何在 verl 上跑 Pissa 的说明
-
-### 1 Prepare Environment
-
-这个会帮你配置好环境以及 install requirements
-
+Use the helper script to set up dependencies:
 ```bash
 cd reproduce
 bash cmd.sh
 ```
 
-### 2 Prepare dataset
+## Prepare dataset
 
+Build the math dataset used by the recipes:
 ```bash
 python examples/data_preprocess/math_dataset.py
 ```
 
-### 3 Run Pissa with verl
+## Fixing random seed (rollout + evaluation)
 
-```bash
-bash recipe/dapo/szz_dapo_qwen3_pissa_rolloutis_false.sh
-```
+We added a seed-reset path that can deterministically set all relevant RNGs (python, numpy, torch, cuda/xpu/npu) before every vLLM rollout and before validation.
 
-如果想要训 LoRA，用下边的脚本
+- Implementation:
+  - [`verl/utils/random.py`](verl/utils/random.py): `reset_all_seeds(seed)` resets python/numpy/torch + available accelerators.
+  - [`verl/workers/rollout/vllm_rollout/vllm_rollout_spmd.py`](verl/workers/rollout/vllm_rollout/vllm_rollout_spmd.py): calls `reset_all_seeds(rollout_seed)` at the start of `generate_sequences` when `reset_seed_before_rollout` is true (sync vLLM).
+  - [`verl/trainer/ppo/ray_trainer.py`](verl/trainer/ppo/ray_trainer.py) (`_validate`): resets seed before running evaluation when `seed_reset.enable` is true.
 
-```bash
-bash recipe/dapo/szz_dapo_qwen3_lora_rolloutis_false.sh
-```
+- How to enable fixed seed (example, seed=42):
+  - In your launch args add:
+    ```
+    seed_reset.enable=true
+    seed_reset.seed=42
+    ```
+    This turns on seed reset for evaluation.
+  - The following arguments will override the rollout seed and enable reset before rollout:
+    ```
+    actor_rollout_ref.rollout.reset_seed_before_rollout=true
+    actor_rollout_ref.rollout.rollout_seed=42
+    ```
 
-### 4 一些参数的解释
-
-#### 4.1 关于 pissa 的参数
-
-关于 pissa 的参数，参考 PEFT 关于 pissa 的说明 [link](https://github.com/huggingface/peft/blob/b10527e82c2171568f538f5b822817e8a753672a/examples/pissa_finetuning/README.md)
-
-如果要使用 pissa，请使用下边这种方式
-```
-actor_rollout_ref.model.lora_init=pissa \
-actor_rollout_ref.model.lora_rank=32 \
-actor_rollout_ref.model.lora_alpha=32 \
-actor_rollout_ref.model.target_modules=all-linear \
-```
-
-如果要使用 lora，请使用下边这种方式
-```
-actor_rollout_ref.model.lora_rank=32 \
-actor_rollout_ref.model.lora_alpha=32 \
-actor_rollout_ref.model.target_modules=all-linear \
-```
-
-注意！！！
-如果你要用 LoRA，**不要** 在脚本里边设置 `actor_rollout_ref.model.lora_init` 这个参数。如果设置了这个参数，会导致 PEFT 不对 LoRA 进行零初始化。
-
-#### 4.2 一些其他的参数
-
-- `sync_init_lora` : [True / False] 是否在初始化阶段把 adaptor (LoRA 或者 Pissa 的权重) 和 base 权重都 push 到 vllm server 上。
-  - 对于 LoRA 而言，这个 True 和 False 都一样，因为 LoRA 的初始化是 zero，所以是否推送 adaptor 到 vllm 都不影响 rollout 的结果。但是对于 Pissa 而言，这个必须是 True，因为 Pissa 的初始化不是 top-k 部分对应的权重拿出来放到 adaptor 里边，所以需要在第一次 rollout 之前把 adaptor 的权重也推送到 vllm 上边。
-
-- `rollout_is` : [True / False] 是否使用 rollout importance sampling. 
-  - 参考了这个 [blog](https://yingru.notion.site/When-Speed-Kills-Stability-Demystifying-RL-Collapse-from-the-Training-Inference-Mismatch-271211a558b7808d8b12d403fd15edda) 以及这个 [verl PR](https://github.com/volcengine/verl/pull/3694) 实现了 rollout 的 importance sampling。这个和 pissa 的实验无关，所以直接设置为 false 就好
-
-
-
-
-
-
-
-
-
-
+- Example script:
+  - [`recipe/dapo/szz_dpsk_fix_seed_yes.sh`](recipe/dapo/szz_dpsk_fix_seed_yes.sh) shows how to launch with the fixed seed enabled.
+  - [`recipe/dapo/szz_dpsk_fix_seed_no.sh`](recipe/dapo/szz_dpsk_fix_seed_no.sh) shows how to launch with the fixed seed disabled.
