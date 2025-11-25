@@ -50,7 +50,7 @@ export TMPDIR="${ray_temp_dir}"
 model_basename=$(basename ${MODEL_PATH})
 
 # Zhizhou: as long as this does not contain dummy. It will load both base and lora. 
-sync_init_lora=True
+sync_init_lora=False
 
 # lora, we set lora rank and lora alpha to the same
 lora_rank=64
@@ -71,7 +71,7 @@ kl_loss_coef=0.0
 clip_ratio_low=0.2
 clip_ratio_high=0.28
 
-max_prompt_length=512
+max_prompt_length=1024
 max_response_length=$((1024 * 3))
 enable_overlong_buffer=True
 overlong_buffer_len=$((1024 * 1))
@@ -124,7 +124,7 @@ val_n=4
 temperature=1.0
 top_p=1.0
 top_k=-1 # 0 for HF rollout, -1 for vLLM rollout
-val_top_p=0.7
+val_top_p=0.8
 
 # Performance Related Parameter
 sp_size=1
@@ -135,8 +135,8 @@ offload=True
 gen_tp=1
 fsdp_size=-1
 
-test_freq=5
-save_freq=20
+test_freq=10
+save_freq=10
 
 
 
@@ -161,6 +161,7 @@ HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
     data.val_files="${TEST_FILE}" \
     data.prompt_key=prompt \
     data.truncation='left' \
+    data.filter_overlong_prompts=True \
     +data.seed=${new_seed} \
     data.max_prompt_length=${max_prompt_length} \
     data.max_response_length=${max_response_length} \
@@ -199,7 +200,7 @@ HYDRA_FULL_ERROR=1 python3 -m recipe.dapo.main_dapo \
     actor_rollout_ref.model.enable_gradient_checkpointing=True \
     actor_rollout_ref.actor.optim.lr=${learning_rate} \
     actor_rollout_ref.actor.optim.lr_warmup_steps=10 \
-    actor_rollout_ref.actor.optim.weight_decay=0.1 \
+    actor_rollout_ref.actor.optim.weight_decay=0 \
     actor_rollout_ref.actor.ppo_mini_batch_size=${train_prompt_mini_bsz} \
     actor_rollout_ref.actor.fsdp_config.param_offload=${offload} \
     actor_rollout_ref.actor.fsdp_config.optimizer_offload=${offload} \

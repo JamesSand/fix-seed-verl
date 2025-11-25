@@ -28,6 +28,7 @@ from tqdm import tqdm
 
 from verl.trainer.ppo.reward import get_custom_reward_fn
 from verl.utils.fs import copy_to_local
+from verl.utils.random import reset_all_seeds
 
 
 @ray.remote
@@ -39,6 +40,10 @@ def process_item(reward_fn, data_source, response_lst, reward_data):
 
 @hydra.main(config_path="config", config_name="evaluation", version_base=None)
 def main(config):
+    seed_reset_cfg = config.get("seed_reset") or {}
+    if seed_reset_cfg.get("enable", False):
+        reset_all_seeds(int(seed_reset_cfg.get("seed", 42)))
+
     local_path = copy_to_local(config.data.path, use_shm=config.data.get("use_shm", False))
     dataset = pd.read_parquet(local_path)
     responses = dataset[config.data.response_key]

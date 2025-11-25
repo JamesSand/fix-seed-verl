@@ -56,6 +56,7 @@ from verl.utils.checkpoint.checkpoint_manager import find_latest_ckpt_path, shou
 from verl.utils.config import omega_conf_to_dataclass
 from verl.utils.debug import marked_timer
 from verl.utils.metric import reduce_metrics
+from verl.utils.random import reset_all_seeds
 from verl.utils.rollout_skip import RolloutSkip
 from verl.utils.seqlen_balancing import get_seqlen_balanced_partitions, log_seqlen_unbalance
 from verl.utils.torch_functional import masked_mean
@@ -523,6 +524,10 @@ class RayPPOTrainer:
         reward_extra_infos_dict: dict[str, list] = defaultdict(list)
 
         # Lists to collect samples for the table
+        seed_reset_cfg = self.config.get("seed_reset") or {}
+        if seed_reset_cfg.get("enable", False):
+            reset_all_seeds(int(seed_reset_cfg.get("seed", self.config.rollout.rollout_seed)))
+
         sample_inputs = []
         sample_outputs = []
         sample_gts = []

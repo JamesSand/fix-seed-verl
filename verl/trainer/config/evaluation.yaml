@@ -1,3 +1,7 @@
+seed_reset:
+  enable: false
+  seed: 42
+
 data:
   path: /tmp/math_Qwen2-7B-Instruct.parquet
   prompt_key: prompt

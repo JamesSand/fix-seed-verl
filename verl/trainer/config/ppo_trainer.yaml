@@ -137,6 +137,15 @@ algorithm:
   # Useful for monitoring mismatch before enabling correction
   rollout_is: false
 
+# Global RNG reset control for rollout and evaluation.
+seed_reset:
+
+  # Whether to reset RNGs to a fixed seed before rollout/eval steps.
+  enable: False
+
+  # Seed value used when resetting RNGs.
+  seed: 42
+
 # config for the trainer
 trainer:
 

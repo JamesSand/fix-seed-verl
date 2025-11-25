@@ -180,6 +180,10 @@ class RolloutConfig(BaseConfig):
     limit_images: Optional[int] = None
 
     skip_tokenizer_init: bool = False
+    
+    # whether fix random seed
+    seed_reset: bool = False
+    rollout_seed: int = 42
 
     def __post_init__(self):
         """Validate the rollout config"""
