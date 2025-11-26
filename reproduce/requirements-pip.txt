@@ -151,7 +151,7 @@ Pygments==2.19.2
 pylatexenc==2.10
 pytest==8.4.2
 python-dateutil==2.9.0.post0
-python-dotenv==1.1.1
+python-dotenv==1.2.1
 python-json-logger==4.0.0
 python-multipart==0.0.20
 pytz==2025.2
