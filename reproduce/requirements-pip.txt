@@ -72,7 +72,7 @@ liger_kernel==0.6.2
 llguidance==0.7.30
 llvmlite==0.44.0
 lm-format-enforcer==0.10.12
-Markdown==3.9
+Markdown==3.10
 markdown-it-py==4.0.0
 MarkupSafe==3.0.3
 math-verify==0.8.0
